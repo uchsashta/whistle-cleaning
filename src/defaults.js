@@ -1332,6 +1332,7 @@ export const DEFAULT_CONFIG = {
   "phone": "06 87 01 28 47",
   "kvk": "94796882",
   "vat": "NL005108893B73",
-  "address": "Pieter Calandlaan 554, 1060 TV Amsterdam"
+  "address": "Pieter Calandlaan 554, 1060 TV Amsterdam",
+  "reviewUrl": ""
  }
 };

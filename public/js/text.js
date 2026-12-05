@@ -13,7 +13,7 @@ export const TEXT = {
   "cta.total": ["Bekijk je totaalprijs", "See your total"],
   "cta.call": ["Bel {phone}", "Call {phone}"],
   "cta.orCall": ["Of bel {phone}", "Or call {phone}"],
-  "foot.about": ["Professionele schoonmaak aan huis in Amsterdam. Elke dag, 07:00–22:00.", "Professional home cleaning in Amsterdam. Every day, 07:00–22:00."],
+  "foot.about": ["Schoonmaakbedrijf voor schoonmaak aan huis in Amsterdam, Amstelveen en Diemen. Elke dag, 07:00–22:00.", "Cleaning company for home cleaning in Amsterdam, Amstelveen and Diemen. Every day, 07:00–22:00."],
   "foot.legal": ["© Whistle Solutions · KvK {kvk} · btw {vat}", "© Whistle Solutions · KvK {kvk} · VAT {vat}"],
   "foot.privacy": ["Privacy", "Privacy"],
   "foot.areas": ["Werkgebied", "Service area"],
@@ -33,9 +33,9 @@ export const TEXT = {
   "svc.move_furnished": ["Verhuisschoonmaak, gemeubileerd", "Move-in/out Cleaning, furnished"],
 
   // home
-  "home.title": ["Schoonmaak aan huis in Amsterdam | Whistle Cleaning", "Home cleaning in Amsterdam | Whistle Cleaning"],
-  "home.desc": ["Professionele schoonmaak aan huis in Amsterdam, Amstelveen en Diemen: reguliere schoonmaak, dieptereiniging en verhuisschoonmaak. Bekijk direct je prijs en boek online, elke dag 07:00–22:00.", "Professional home cleaning in Amsterdam, Amstelveen and Diemen: regular, deep and move-in/out cleaning. See your price now and book online, every day 07:00–22:00."],
-  "home.kicker": ["Schoonmaak aan huis in Amsterdam", "Home cleaning in Amsterdam"],
+  "home.title": ["Schoonmaakbedrijf Amsterdam: schoonmaak aan huis | Whistle Cleaning", "Cleaning company Amsterdam: home cleaning service | Whistle Cleaning"],
+  "home.desc": ["Schoonmaakbedrijf voor huizen in Amsterdam, Amstelveen en Diemen: reguliere schoonmaak, dieptereiniging en verhuisschoonmaak. Bekijk direct je prijs en boek online, elke dag 07:00–22:00.", "Cleaning company for homes in Amsterdam, Amstelveen and Diemen: regular, deep and move-in/out cleaning services. See your price now and book online, every day 07:00–22:00."],
+  "home.kicker": ["Schoonmaakbedrijf in Amsterdam", "Cleaning company in Amsterdam"],
   "home.h1": ["Een smetteloos huis, door een vast professioneel team.", "A spotless home, by a regular professional team."],
   "home.lede": ["Getrainde schoonmakers, een vaste werkwijze en alle apparatuur mee.", "Trained cleaners, a set way of working and all equipment brought."],
   "home.mfacts": ["Vanaf {rate} per uur · Elke dag 07:00–22:00", "From {rate} per hour · Every day 07:00–22:00"],

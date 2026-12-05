@@ -253,6 +253,7 @@ function renderSettings() {
     field("KvK number", "business.kvk", "text"),
     field("VAT number", "business.vat", "text"),
     field("Address", "business.address", "text"),
+    field("Google review link", "business.reviewUrl", "url"),
   ].join("");
 }
 $("#export").addEventListener("click", () => {
@@ -290,6 +291,18 @@ function describeInputs(i) {
   return p.join(" · ");
 }
 
+// After a clean: ask the customer for a Google review by WhatsApp, in their language
+function reviewLink(b) {
+  if (b.kind === "block" || !b.phone || !["confirmed", "done"].includes(b.status)) return "";
+  const url = cfg?.business?.reviewUrl;
+  if (!url) return `<div class="bk-meta">Add your Google review link in Settings to ask for a review here.</div>`;
+  const first = String(b.name || "").trim().split(/\s+/)[0];
+  const text = b.lang === "en"
+    ? `Hi ${first}, thank you for choosing Whistle Cleaning! Are you happy with the clean? We would really appreciate a short Google review: ${url}\nIt helps us a lot. Kind regards, Whistle Cleaning`
+    : `Hoi ${first}, bedankt dat je voor Whistle Cleaning hebt gekozen! Ben je tevreden over de schoonmaak? We zouden een korte review op Google heel fijn vinden: ${url}\nDat helpt ons enorm. Groet, Whistle Cleaning`;
+  return `<a class="btn b-gold small" style="margin-top: 10px" href="https://wa.me/${intlPhone(b.phone)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">Ask for a Google review (WhatsApp)</a>`;
+}
+
 function bookingCard(b) {
   const isBlock = b.kind === "block";
   const meta = [
@@ -309,6 +322,7 @@ function bookingCard(b) {
       ${meta ? `<div class="bk-meta">${meta}</div>` : ""}
       ${b.inputs ? `<div class="bk-meta">${esc(describeInputs(JSON.parse(b.inputs)))}</div>` : ""}
       ${b.notes ? `<div class="bk-notes">${esc(b.notes)}</div>` : ""}
+      ${reviewLink(b)}
     </div>
     <div class="status">
       ${isBlock ? "" : STATUSES.map((s) => `<button type="button" data-status="${s}" data-id="${b.id}" aria-pressed="${s === b.status}">${s[0].toUpperCase() + s.slice(1)}</button>`).join("")}

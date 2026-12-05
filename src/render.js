@@ -35,6 +35,8 @@ function structuredData(business, rate, lang) {
     "@type": "LocalBusiness",
     "@id": BASE + "/#business",
     name: "Whistle Cleaning Service",
+    alternateName: ["Whistle Cleaning", lang === "en" ? "Whistle cleaning company Amsterdam" : "Whistle schoonmaakbedrijf Amsterdam"],
+    knowsAbout: lang === "en" ? ["Home cleaning", "House cleaning", "Deep cleaning", "Move-out cleaning", "End-of-tenancy cleaning"] : ["Schoonmaak aan huis", "Huishoudelijke hulp", "Dieptereiniging", "Verhuisschoonmaak", "Eindschoonmaak"],
     description: lang === "en"
       ? "Professional home cleaning in Amsterdam: regular cleaning, deep cleaning and move-in/out cleaning."
       : "Professionele schoonmaak aan huis in Amsterdam: reguliere schoonmaak, dieptereiniging en verhuisschoonmaak.",

@@ -44,7 +44,7 @@ export const CONTENT = {
     kind: "service", svc: "regular", img: "regular",
     nl: {
       title: "Schoonmaak aan huis in Amsterdam | Whistle Cleaning",
-      desc: "Reguliere schoonmaak aan huis in Amsterdam, Amstelveen en Diemen. Wekelijks, om de 2 of 4 weken of eenmalig. Vanaf €25 per uur, apparatuur inbegrepen.",
+      desc: "Schoonmaakster of huishoudelijke hulp nodig? Schoonmaak aan huis in Amsterdam, Amstelveen en Diemen. Wekelijks, om de 2 of 4 weken of eenmalig. Vanaf €25 per uur.",
       crumb: "Reguliere schoonmaak",
       kicker: "Reguliere schoonmaak",
       h1: "Schoonmaak aan huis in Amsterdam",
@@ -71,6 +71,7 @@ export const CONTENT = {
           ["Moet ik thuis zijn?", "Nee, dat hoeft niet. Laat bij het boeken weten hoe we binnenkomen, bijvoorbeeld met een sleutel. Bij de eerste afspraak is het fijn als je er aan het begin even bent voor een korte rondgang."],
           ["Nemen jullie apparatuur mee?", "Ja. We nemen alle apparatuur mee, zoals stofzuiger, mopsysteem en doeken."],
           ["Kan ik een afspraak verzetten?", "Ja. Neem zo vroeg mogelijk contact met ons op via WhatsApp of telefoon, dan zoeken we samen een ander moment."],
+          ["Is dit hetzelfde als een huishoudelijke hulp of schoonmaakster?", "Bijna. Het verschil is dat je bij ons een schoonmaakbedrijf inhuurt: je hoeft niemand in dienst te nemen of zelf iets te regelen, je krijgt een factuur en als je vaste schoonmaker ziek of op vakantie is, zoeken wij een oplossing."],
           ["Maken jullie ook schoon bij huisdieren?", "Ja. Geef in de calculator aan dat je huisdieren hebt, dan plannen we wat extra tijd in voor haren op vloeren en meubels."],
         ] },
         { ...SERVICE_LINKS, h: "Andere diensten" },
@@ -78,7 +79,7 @@ export const CONTENT = {
     },
     en: {
       title: "Home cleaning in Amsterdam | Whistle Cleaning",
-      desc: "Regular home cleaning in Amsterdam, Amstelveen and Diemen. Weekly, every 2 or 4 weeks, or one-off. From €25 per hour, all equipment included.",
+      desc: "Looking for a house cleaner in Amsterdam? Home cleaning service in Amsterdam, Amstelveen and Diemen. Weekly, every 2 or 4 weeks, or one-off. From €25 per hour.",
       crumb: "Regular Cleaning",
       kicker: "Regular Cleaning",
       h1: "Home cleaning in Amsterdam",
@@ -105,6 +106,7 @@ export const CONTENT = {
           ["Do I need to be home?", "No. Tell us when you book how we get in, for example with a key. For the first visit it helps if you are there at the start for a short walkthrough."],
           ["Do you bring equipment?", "Yes. We bring all the equipment, such as a vacuum cleaner, mop system and cloths."],
           ["Can I move an appointment?", "Yes. Contact us as early as you can by WhatsApp or phone and we will find another time together."],
+          ["Is this the same as hiring a cleaner privately?", "Almost. The difference is that you hire a cleaning company: you don't employ anyone or arrange anything yourself, you get an invoice, and if your regular cleaner is ill or on holiday, we sort out a solution."],
           ["Do you clean homes with pets?", "Yes. Tick pets in the calculator and we plan a little extra time for hair on floors and furniture."],
         ] },
         { ...SERVICE_LINKS, h: "Other services" },
