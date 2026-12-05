@@ -17,8 +17,16 @@
         <a href="/prices" aria-current="page" data-t="nav.prices"></a>
         <a href="tel:" data-phone class="hide-sm"></a>
       </nav>
-      <div class="langs" role="group" aria-label="Taal / Language"><button type="button" data-lang="nl">NL</button><button type="button" data-lang="en">EN</button></div>
+      <button type="button" class="lang1" data-lang-toggle></button>
+      <a href="/prices" class="btn b-gold m-cta" data-t="nav.priceShort"></a>
+      <button type="button" class="menu-btn" aria-expanded="false" aria-controls="mnav" data-t-aria="nav.menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="mi-open" d="M4 7h16M4 12h16M4 17h16"/><path class="mi-close" d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
+    <nav class="mnav" id="mnav" aria-label="Menu" hidden>
+      <a href="/services" data-t="nav.services"></a>
+      <a href="/prices" data-t="nav.prices"></a>
+      <a href="/prices" data-t="nav.book"></a>
+      <a href="tel:" data-phone></a>
+    </nav>
   </header>
   <main class="wrap narrow page">
     <section class="done" id="gate" hidden>
