@@ -1,4 +1,7 @@
 import { T, $, $$, esc, lang, onLang, config, photo } from "./common.js";
+import { localize } from "./routes.js";
+
+const PAGE = { regular: "/schoonmaak-amsterdam", deep: "/dieptereiniging-amsterdam", move: "/verhuisschoonmaak-amsterdam" };
 import { SVC, ADDONS } from "./services-data.js";
 
 const L = (pair) => pair[lang === "en" ? 1 : 0];
@@ -17,6 +20,8 @@ function render() {
   $("#p-blurb").textContent = L(s.blurb);
   const minH = cfg?.minHours?.[pick] ?? (pick === "regular" ? 2 : 3);
   $("#p-min").textContent = T("svcp.min", { h: minH });
+  $("#p-more").href = localize(PAGE[pick], lang);
+  $("#p-more").textContent = T("svcp.more", { name: T("svc." + pick) });
   $("#p-when").innerHTML = s.when.map((w) => `<li>${esc(L(w))}</li>`).join("");
   $("#p-seg").hidden = pick !== "move";
   $$("#p-seg button").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.f === "1") === furnished)));

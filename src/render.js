@@ -1,14 +1,10 @@
-// Sends every page fully written out in Dutch (for Google and fast first paint).
-// The browser scripts then switch to English if the visitor chose it.
-import { TEXT } from "../public/js/text.js";
+// Sends every page fully written out (for Google and fast first paint), in Dutch or English.
+// Pages with an English address (see public/js/routes.js) are sent in that language;
+// the language button is then a link to the same page in the other language.
 import { SVC, ADDONS } from "../public/js/services-data.js";
+import { localize } from "../public/js/routes.js";
+import { BASE, esc, tx, footerHTML } from "./layout.js";
 
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-function nl(key, vars = {}) {
-  let s = TEXT[key]?.[0] ?? "";
-  for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(v);
-  return s;
-}
 const telHref = (phone) => {
   const d = String(phone || "").replace(/\s/g, "");
   return "tel:" + (d.startsWith("0") ? "+31" + d.slice(1) : d);
@@ -16,15 +12,15 @@ const telHref = (phone) => {
 const photoUrl = (slot, photos) => `/photo/${slot}${photos[slot] ? "?v=" + photos[slot] : ""}`;
 
 // Server-side version of the Services page content (the "regular" tab, as the page opens).
-function servicesContent(minHours) {
+function servicesContent(minHours, lang) {
   const s = SVC.regular;
-  const L = (pair) => esc(pair[0]);
+  const L = (pair) => esc(pair[lang === "en" ? 1 : 0]);
   return {
     tabs: ["regular", "deep", "move"].map((id) =>
-      `<button type="button" role="tab" class="tab" data-id="${id}" aria-selected="${id === "regular"}">${esc(nl("svc." + id))}</button>`).join(""),
-    name: nl("svc.regular"),
-    blurb: s.blurb[0],
-    min: nl("svcp.min", { h: minHours ?? 2 }),
+      `<button type="button" role="tab" class="tab" data-id="${id}" aria-selected="${id === "regular"}">${esc(tx("svc." + id, lang))}</button>`).join(""),
+    name: tx("svc.regular", lang),
+    blurb: s.blurb[lang === "en" ? 1 : 0],
+    min: tx("svcp.min", lang, { h: minHours ?? 2 }),
     when: s.when.map((w) => `<li>${L(w)}</li>`).join(""),
     rooms: s.rooms.map(([name, items]) => `<section class="room"><h3>${L(name)}</h3><ul class="ticks">${items.map((i) => `<li>${L(i)}</li>`).join("")}</ul></section>`).join(""),
     addons: ADDONS.map((a) => `<span class="chip">${L(a)}</span>`).join(""),
@@ -32,22 +28,23 @@ function servicesContent(minHours) {
 }
 
 // Business details for Google (LocalBusiness), from the Studio settings.
-function structuredData(business, rate) {
-  const base = "https://cleaning.whistlesolutions.nl";
+function structuredData(business, rate, lang) {
   const m = String(business.address || "").match(/^(.*?),\s*(\d{4}\s?[A-Z]{2})\s+(.+)$/);
   const data = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
-    "@id": base + "/#business",
+    "@id": BASE + "/#business",
     name: "Whistle Cleaning Service",
-    description: "Professionele schoonmaak aan huis in Amsterdam: reguliere schoonmaak, dieptereiniging en verhuisschoonmaak.",
-    url: base + "/",
-    image: base + "/img/hero.jpg",
-    logo: base + "/img/logo-dark.svg",
-    priceRange: rate ? `Vanaf €${rate} per uur` : "€€",
+    description: lang === "en"
+      ? "Professional home cleaning in Amsterdam: regular cleaning, deep cleaning and move-in/out cleaning."
+      : "Professionele schoonmaak aan huis in Amsterdam: reguliere schoonmaak, dieptereiniging en verhuisschoonmaak.",
+    url: BASE + "/",
+    image: BASE + "/img/hero.jpg",
+    logo: BASE + "/img/logo-dark.svg",
+    priceRange: rate ? (lang === "en" ? `From €${rate} per hour` : `Vanaf €${rate} per uur`) : "€€",
     areaServed: ["Amsterdam", "Amstelveen", "Diemen"].map((name) => ({ "@type": "City", name })),
     openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "07:00", closes: "22:00" }],
-    makesOffer: ["regular", "deep", "move"].map((id) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: nl("svc." + id), areaServed: "Amsterdam" } })),
+    makesOffer: ["regular", "deep", "move"].map((id) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: tx("svc." + id, lang), areaServed: "Amsterdam" } })),
   };
   if (business.phone) data.telephone = telHref(business.phone).slice(4);
   if (business.email) data.email = business.email;
@@ -56,23 +53,45 @@ function structuredData(business, rate) {
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 }
 
-export function renderPage(res, { business = {}, photos = {}, rate, minHours = {} }) {
-  const rateText = rate ? "€" + String(rate).replace(".", ",") : "€25";
+export function renderPage(res, { business = {}, photos = {}, rate, minHours = {}, lang = "nl", route = null }) {
+  const en = lang === "en";
+  const other = en ? "nl" : "en";
+  const rateText = rate ? "€" + String(rate).replace(".", en ? "." : ",") : "€25";
   const fixedVars = { phone: business.phone || "", kvk: business.kvk || "", vat: business.vat || "", rate: rateText };
-  const svc = servicesContent(minHours.regular);
+  const svc = servicesContent(minHours.regular, lang);
   const set = (html) => ({ element: (el) => el.setInnerContent(html, { html: true }) });
+  const meta = route?.meta; // the static pages: home, services, prices, book
+  const head = [structuredData(business, rate, lang)];
+  if (meta) head.push(`<meta name="twitter:image" content="${BASE}/og/${route.id}-${lang}.jpg">`, `<meta property="og:image:alt" content="${esc(tx(meta + ".title", lang))}">`);
+  if (route) {
+    head.push(`<link rel="alternate" hreflang="nl" href="${BASE}${route.nl}">`, `<link rel="alternate" hreflang="en" href="${BASE}${route.en}">`, `<link rel="alternate" hreflang="x-default" href="${BASE}${route.nl}">`);
+  }
 
-  return new HTMLRewriter()
-    .on("head", { element: (el) => el.append(structuredData(business, rate), { html: true }) })
+  let rw = new HTMLRewriter()
+    .on("html", { element: (el) => { el.setAttribute("lang", lang); if (route) el.setAttribute("data-lang", lang); } })
+    .on("head", { element: (el) => el.append(head.join("\n"), { html: true }) })
     .on("[data-t]", {
       element(el) {
         let vars = {};
         try { vars = JSON.parse(el.getAttribute("data-v") || "{}"); } catch {}
-        el.setInnerContent(nl(el.getAttribute("data-t"), { ...fixedVars, ...vars }));
+        el.setInnerContent(tx(el.getAttribute("data-t"), lang, { ...fixedVars, ...vars }));
       },
     })
-    .on("[data-t-aria]", { element: (el) => el.setAttribute("aria-label", nl(el.getAttribute("data-t-aria"))) })
-    .on("[data-lang-toggle]", { element: (el) => { el.setInnerContent("EN"); el.setAttribute("aria-label", nl("lang.to")); } })
+    .on("[data-t-aria]", { element: (el) => el.setAttribute("aria-label", tx(el.getAttribute("data-t-aria"), lang)) })
+    .on("[data-lang-toggle]", {
+      element(el) {
+        el.setInnerContent(other.toUpperCase());
+        el.setAttribute("aria-label", tx("lang.to", lang));
+        if (route) { // a real link to the same page in the other language
+          el.tagName = "a";
+          el.removeAttribute("type");
+          el.setAttribute("href", route[other]);
+          el.setAttribute("hreflang", other);
+        }
+      },
+    })
+    .on("a[href^='/']", { element: (el) => { if (!el.hasAttribute("data-lang-toggle")) el.setAttribute("href", localize(el.getAttribute("href"), lang)); } })
+    .on("footer.ftr", set(footerHTML(lang, business)))
     .on("[data-phone]", {
       element(el) {
         if (!business.phone) { el.setAttribute("hidden", ""); return; }
@@ -99,7 +118,27 @@ export function renderPage(res, { business = {}, photos = {}, rate, minHours = {
     .on("#p-blurb", { element: (el) => el.setInnerContent(svc.blurb) })
     .on("#p-min", { element: (el) => el.setInnerContent(svc.min) })
     .on("#p-when", set(svc.when))
+    .on("#p-more", { element: (el) => { el.setAttribute("href", localize("/schoonmaak-amsterdam", lang)); el.setInnerContent(tx("svcp.more", lang, { name: svc.name })); } })
     .on("#rooms", set(svc.rooms))
-    .on("#addons", { element: (el) => { if (el.getAttribute("class") === "chips") el.setInnerContent(svc.addons, { html: true }); } })
-    .transform(res);
+    .on("#addons", { element: (el) => { if (el.getAttribute("class") === "chips") el.setInnerContent(svc.addons, { html: true }); } });
+
+  // English versions of the static pages: title, description and addresses
+  if (meta) {
+    const url = BASE + route[lang];
+    const title = tx(meta + ".title", lang), desc = tx(meta + ".desc", lang);
+    rw = rw
+      .on("title", { element: (el) => el.setInnerContent(title) })
+      .on("meta[name='description']", { element: (el) => el.setAttribute("content", desc) })
+      .on("meta[property='og:title']", { element: (el) => el.setAttribute("content", title) })
+      .on("meta[property='og:description']", { element: (el) => el.setAttribute("content", desc) })
+      .on("link[rel='canonical']", { element: (el) => el.setAttribute("href", url) })
+      .on("meta[property='og:url']", { element: (el) => el.setAttribute("content", url) })
+      .on("meta[property='og:image']", { element: (el) => el.setAttribute("content", `${BASE}/og/${route.id}-${lang}.jpg`) })
+      .on("meta[property='og:image:width']", { element: (el) => el.setAttribute("content", "1200") })
+      .on("meta[property='og:image:height']", { element: (el) => el.setAttribute("content", "630") })
+      .on("meta[property='og:locale']", { element: (el) => el.setAttribute("content", en ? "en_GB" : "nl_NL") })
+      .on("meta[property='og:locale:alternate']", { element: (el) => el.setAttribute("content", en ? "nl_NL" : "en_GB") })
+      .on("img[alt]", { element: (el) => { if (en && el.getAttribute("data-alt-en")) el.setAttribute("alt", el.getAttribute("data-alt-en")); } });
+  }
+  return rw.transform(res);
 }

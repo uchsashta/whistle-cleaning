@@ -426,8 +426,48 @@ document.addEventListener("click", async (e) => {
   loadPhotos();
 });
 
+// ---------- visitors ----------
+let vDays = 30;
+const nf = (n) => new Intl.NumberFormat("nl-NL").format(n || 0);
+async function loadVisitors() {
+  const v = await api("/api/admin/visits?days=" + vDays);
+  const by = Object.fromEntries(v.perDay.map((d) => [d.day, d]));
+  // every day in the period, also days without visitors
+  const days = [];
+  for (let d = v.from; d <= v.today; d = addDays(d, 1)) days.push(d);
+  const yest = addDays(v.today, -1);
+  const sum = (list) => list.reduce((a, d) => a + (by[d]?.visitors || 0), 0);
+  const last7 = days.slice(-7);
+  $("#v-stats").innerHTML = [
+    ["hi", by[v.today]?.visitors, "Today"],
+    ["", by[yest]?.visitors, "Yesterday"],
+    ["", Math.round(sum(last7) / last7.length * 10) / 10, "Per day, last 7 days"],
+    ["", sum(days), `Last ${vDays} days (daily uniques added up)`],
+  ].map(([c, n, l]) => `<div class="vstat ${c}"><b>${nf(n)}</b><span>${l}</span></div>`).join("");
+  const max = Math.max(1, ...days.map((d) => by[d]?.visitors || 0));
+  const showLabel = (i) => days.length <= 31 || i % 7 === 0;
+  $("#v-chart").innerHTML = days.map((d, i) => {
+    const n = by[d]?.visitors || 0;
+    const date = new Date(d + "T12:00:00");
+    return `<div class="vbar${d === v.today ? " today" : ""}" title="${d}: ${n} unique visitors, ${by[d]?.views || 0} page views">
+      ${n && (days.length <= 31) ? `<em>${n}</em>` : ""}<i style="height: ${(n / max) * 100}%"></i>
+      <small>${showLabel(i) ? date.getDate() + "/" + (date.getMonth() + 1) : "&nbsp;"}</small></div>`;
+  }).join("");
+  const rows = (list, key, empty) => list.length ? list.map((r) => `<div class="vrow"><span>${esc(r[key])}</span><b>${nf(r.visitors)}</b></div>`).join("") : `<p class="hint" style="margin: 0">${empty}</p>`;
+  $("#v-pages").innerHTML = rows(v.pages, "path", "No visits yet.");
+  $("#v-refs").innerHTML = rows(v.refs, "ref", "No visitors from other sites yet. Direct visits and typed addresses are not listed here.");
+  $("#v-owner").textContent = localStorage.getItem("wc-owner") === "1" ? "✓ This device is not counted." : "This device is counted.";
+}
+$$("#v-range button").forEach((b) => b.addEventListener("click", () => {
+  vDays = Number(b.dataset.days);
+  $$("#v-range button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  loadVisitors();
+}));
+$$(".stabs button").forEach((b) => b.addEventListener("click", () => { if (b.dataset.tab === "visitors") loadVisitors(); }));
+
 // ---------- start ----------
 async function start() {
+  try { localStorage.setItem("wc-owner", "1"); } catch {} // the owner's own visits are not counted on this device
   $("#login").hidden = true;
   $("#app").hidden = false;
   cfg = await api("/api/admin/config");

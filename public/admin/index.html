@@ -29,6 +29,7 @@
         <a href="/" class="logo" target="_blank" aria-label="Open the website"><img src="/img/logo-dark.svg" alt="Whistle Cleaning Service" width="176" height="45"></a>
         <nav class="stabs" role="tablist" aria-label="Studio">
           <button type="button" role="tab" data-tab="bookings" aria-selected="true">Bookings <span class="count" id="pending-count" hidden></span></button>
+          <button type="button" role="tab" data-tab="visitors" aria-selected="false">Visitors</button>
           <button type="button" role="tab" data-tab="calc" aria-selected="false">Calculator</button>
           <button type="button" role="tab" data-tab="photos" aria-selected="false">Photos</button>
           <button type="button" role="tab" data-tab="settings" aria-selected="false">Settings</button>
@@ -77,6 +78,32 @@
         <p class="err" id="manual-error" hidden></p>
         <button class="btn b-ink" type="submit">Add to calendar</button>
       </form>
+    </main>
+
+    <!-- VISITORS -->
+    <main class="wrap spanel" data-panel="visitors" hidden>
+      <div class="head">
+        <h1>Visitors</h1>
+        <div class="filters">
+          <div class="seg" role="group" aria-label="Period" id="v-range">
+            <button type="button" data-days="7" aria-pressed="false">7 days</button>
+            <button type="button" data-days="30" aria-pressed="true">30 days</button>
+            <button type="button" data-days="90" aria-pressed="false">90 days</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Unique visitors per day: one person opening several pages on the same day counts once. Counted without cookies; search engines and bots are left out.</p>
+      <div class="vstats" id="v-stats"></div>
+      <div class="card" style="margin-top: 16px"><h2 class="h2" style="margin: 0">Unique visitors per day</h2><div class="vchart" id="v-chart"></div></div>
+      <div class="grid2v">
+        <div class="card"><h2 class="h2" style="margin: 0">Most visited pages</h2><div id="v-pages"></div></div>
+        <div class="card"><h2 class="h2" style="margin: 0">Where visitors came from</h2><div id="v-refs"></div></div>
+      </div>
+      <div class="card" style="margin-top: 16px">
+        <h2 class="h2" style="margin: 0">Your own visits</h2>
+        <p class="hint" style="margin: 0">Your visits are not counted on any phone or computer where you have opened Studio. Open Studio once on each device you use. This works per browser.</p>
+        <p style="margin: 0; font-weight: 600" id="v-owner"></p>
+      </div>
     </main>
 
     <!-- CALCULATOR -->

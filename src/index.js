@@ -1,6 +1,9 @@
 // Whistle Cleaning — Cloudflare Worker: serves the website (static assets) and the JSON API.
 import { DEFAULT_CONFIG } from "./defaults.js";
 import { renderPage } from "./render.js";
+import { contentPage, sitemapXML } from "./layout.js";
+import { CONTENT } from "./content.js";
+import { routeForPath } from "../public/js/routes.js";
 import { estimate, rateFor, toMin, toHHMM, SERVICES } from "../public/js/estimate.js";
 
 const json = (data, status = 200) =>
@@ -187,6 +190,40 @@ async function lookupAddress(postcode, number, addition) {
 const clean = (v, max = 300) => (v === undefined || v === null ? null : String(v).trim().slice(0, max) || null);
 const newRef = () => "WC-" + crypto.randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase();
 
+// ---------- visitors: counted without cookies ----------
+// Each visitor gets a code made from the day, their IP address and browser, run through a one-way hash with a secret.
+// The code changes every day and the IP address itself is never stored, so people cannot be followed across days.
+const amsDay = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(d);
+const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|lighthouse|monitor|curl|wget|python|node-fetch/i;
+const VISITS_TABLE = "CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, vid TEXT NOT NULL, path TEXT NOT NULL, ref TEXT, lang TEXT, ts INTEGER NOT NULL)";
+async function countVisit(request, env, body) {
+  const ua = request.headers.get("user-agent") || "";
+  if (!ua || BOT.test(ua)) return;
+  const day = amsDay();
+  const ip = request.headers.get("cf-connecting-ip") || "";
+  const vid = (await hmac(env, `visit|${day}|${ip}|${ua}`)).slice(0, 16);
+  const path = clean(body.path, 200) || "/";
+  let ref = null;
+  try { const h = new URL(body.ref).hostname.replace(/^www\./, ""); if (h && !h.endsWith("whistlesolutions.nl")) ref = h; } catch {}
+  const row = [day, vid, path, ref, body.lang === "en" ? "en" : "nl", Date.now()];
+  const insert = () => env.DB.prepare("INSERT INTO visits (day, vid, path, ref, lang, ts) VALUES (?, ?, ?, ?, ?, ?)").bind(...row).run();
+  try { await insert(); } catch { await env.DB.prepare(VISITS_TABLE).run(); await insert(); }
+}
+async function visitStats(env, days) {
+  const from = amsDay(new Date(Date.now() - (days - 1) * 864e5));
+  const q = (sql) => env.DB.prepare(sql).bind(from).all().then((r) => r.results);
+  try {
+    const [perDay, pages, refs] = await Promise.all([
+      q("SELECT day, COUNT(DISTINCT vid) AS visitors, COUNT(*) AS views FROM visits WHERE day >= ? GROUP BY day ORDER BY day"),
+      q("SELECT path, COUNT(DISTINCT day || vid) AS visitors FROM visits WHERE day >= ? GROUP BY path ORDER BY visitors DESC LIMIT 15"),
+      q("SELECT ref, COUNT(DISTINCT day || vid) AS visitors FROM visits WHERE day >= ? AND ref IS NOT NULL GROUP BY ref ORDER BY visitors DESC LIMIT 10"),
+    ]);
+    return { today: amsDay(), from, perDay, pages, refs };
+  } catch {
+    return { today: amsDay(), from, perDay: [], pages: [], refs: [] }; // nothing counted yet
+  }
+}
+
 // ---------- API ----------
 async function api(request, env, url) {
   const path = url.pathname.replace(/\/+$/, "");
@@ -195,6 +232,10 @@ async function api(request, env, url) {
   const body = method === "GET" || method === "DELETE" || isUpload ? {} : await request.json().catch(() => ({}));
 
   // public
+  if (path === "/api/hit" && method === "POST") {
+    await countVisit(request, env, body).catch((e) => console.error(e));
+    return new Response(null, { status: 204 });
+  }
   if (path === "/api/public-config" && method === "GET") return json(publicConfig(await getConfig(env), await photoVersions(env)));
 
   if (path === "/api/address" && method === "GET") {
@@ -262,6 +303,7 @@ async function api(request, env, url) {
       return json({ ok: true });
     }
     if (path === "/api/admin/config/defaults" && method === "GET") return json(DEFAULT_CONFIG);
+    if (path === "/api/admin/visits" && method === "GET") return json(await visitStats(env, Math.min(Math.max(Number(url.searchParams.get("days")) || 30, 1), 365)));
 
     if (path === "/api/admin/photos" && method === "GET") return json({ slots: PHOTO_SLOTS, photos: await photoVersions(env) });
     const ph = path.match(/^\/api\/admin\/photos\/([a-z-]+)$/);
@@ -352,16 +394,41 @@ export default {
       if (def.ok) return def;
       return new Response("Not found", { status: 404 });
     }
-    const res = await env.ASSETS.fetch(request);
-    // pages are sent fully written out (Dutch), so search engines read the text without running scripts
+    if (url.pathname === "/sitemap.xml") {
+      return new Response(sitemapXML(), { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
+    }
+    // one address per page: no trailing slash
+    if (url.pathname.length > 1 && url.pathname.endsWith("/") && routeForPath(url.pathname)) {
+      return Response.redirect(new URL(url.pathname.replace(/\/+$/, "") + url.search, url), 301);
+    }
+    const hit = routeForPath(url.pathname);
+    const cfgFor = async () => {
+      const cfg = await getConfig(env);
+      return {
+        cfg,
+        opts: {
+          business: cfg.business, photos: await photoVersions(env),
+          rate: rateFor(cfg, "deep", "oneoff") ?? rateFor(cfg, "regular", "oneoff"),
+          minHours: Object.fromEntries(SERVICES.map((x) => [x, cfg.services?.[x]?.minHours ?? 0])),
+          lang: hit?.lang || "nl", route: hit?.route || null,
+        },
+      };
+    };
+    // service, area and tips pages are built from src/content.js
+    if (hit && CONTENT[hit.route.id]) {
+      const { cfg, opts } = await cfgFor();
+      const html = contentPage(hit.route.id, hit.lang, { cfg, business: cfg.business });
+      return renderPage(new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } }), opts);
+    }
+    // English address of a static page: send the Dutch file, written out in English
+    const res = hit && hit.lang === "en"
+      ? await env.ASSETS.fetch(new Request(new URL(hit.route.nl, url), request))
+      : await env.ASSETS.fetch(request);
+    // pages are sent fully written out, so search engines read the text without running scripts
     if (!(res.headers.get("content-type") || "").includes("text/html") || url.pathname.startsWith("/admin")) return res;
     try {
-      const cfg = await getConfig(env);
-      return renderPage(res, {
-        business: cfg.business, photos: await photoVersions(env),
-        rate: rateFor(cfg, "deep", "oneoff") ?? rateFor(cfg, "regular", "oneoff"),
-        minHours: Object.fromEntries(SERVICES.map((x) => [x, cfg.services?.[x]?.minHours ?? 0])),
-      });
+      const { opts } = await cfgFor();
+      return renderPage(res, opts);
     } catch (err) {
       console.error(err);
       return res;
