@@ -100,8 +100,13 @@ export function estimate(cfg, rawInputs) {
   const step = Math.max(5, num(p.roundToMinutes, 30));
   const onSiteMinutes = Math.ceil(billableMinutes / (cleaners * eff) / step) * step;
 
+  // Rates are excl. VAT; customers always see prices incl. VAT.
   const rate = rateFor(cfg, i.service, i.frequency);
-  const price = rate === null ? null : Math.round((billableMinutes / 60) * rate);
+  const vatRate = Number.isFinite(Number(p.vatRate)) ? Number(p.vatRate) : 0.09;
+  const r2 = (n) => Math.round(n * 100) / 100;
+  const priceExcl = rate === null ? null : r2((billableMinutes / 60) * rate);
+  const vat = priceExcl === null ? null : r2(priceExcl * vatRate);
+  const price = priceExcl === null ? null : r2(priceExcl + vat);
 
   return {
     inputs: i,
@@ -113,7 +118,10 @@ export function estimate(cfg, rawInputs) {
     billableMinutes,
     cleaners,
     onSiteMinutes,
-    rate,
+    rate, // € per hour excl. VAT
+    vatRate,
+    priceExcl,
+    vat,
     price, // euros incl. VAT, or null when the admin has not set a rate yet
     included,
   };

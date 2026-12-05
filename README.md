@@ -23,9 +23,19 @@ record `cleaning` pointing to the workers.dev address that `wrangler deploy` pri
 ## After going live
 
 1. Open https://cleaning.whistlesolutions.nl/admin and log in with your password.
-2. **Settings**: fill in email, phone, WhatsApp and KvK number (they appear on the website).
-3. **Calculator**: fill in your hourly rates. Until a rate is filled in, customers see "price by email" for that service.
-4. Press **Save changes**.
+2. **Settings**: check email, phone, WhatsApp, KvK, VAT number and address (they appear on the website).
+3. **Calculator**: hourly rates are excl. VAT (€25 to start); customers always see prices incl. 9% VAT.
+4. **Photos**: upload the home page photo (a cleaner at work) and before/after pairs per service.
+5. Press **Save changes** (photos save straight away).
+
+## How booking works
+
+- The website is Dutch by default, with an EN switch.
+- Customers must get an estimate on /prices before they can book. The server signs every estimate;
+  a booking is only accepted with that signature, so nobody can book without seeing the price.
+- Start times run from opening time to "last start time", and a job (time on site after splitting
+  over the cleaners) must finish by "latest finish" (22:30). Days where it can't fit show no times.
+- The address is filled in from postcode + house number (PDOK, the official Dutch address register).
 
 ## Updating later
 
@@ -41,9 +51,10 @@ npx wrangler dev        # http://localhost:8787 and http://localhost:8787/admin
 
 ## Files
 
-- `public/` – the website: `index.html`, `admin/index.html`, `privacy.html`, `css/`, `js/`
-- `public/js/i18n.js` – all website text in English and Dutch
+- `src/pages/` – page templates; run `python3 tools/build_pages.py` after editing them (adds header and footer into `public/`)
+- `public/` – the built website: `index.html`, `services.html`, `prices.html`, `book.html`, `privacy.html`, `admin/`, `css/`, `js/`, `img/`
+- `public/js/text.js` – all website text in Dutch and English
 - `public/js/estimate.js` – the calculation (same code in the browser Studio and on the server)
 - `src/index.js` – API: estimate, availability, bookings, admin
 - `src/defaults.js` – starting values for the calculator (copied from the task sheet)
-- `migrations/0001_init.sql` – database tables (already applied to the live database)
+- `migrations/` – database tables (0001 is applied; the photos table from 0002 is created automatically on the first photo upload)

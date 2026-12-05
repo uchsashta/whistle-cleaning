@@ -116,6 +116,7 @@ function renderParams() {
     field("Pets factor", "params.petFactor", "number", 'step="0.05" min="1"'),
     field("Team efficiency (2+ cleaners)", "params.teamEfficiency", "number", 'step="0.05" min="0.1" max="1"'),
     field("Round time on site to (min)", "params.roundToMinutes", "number", 'step="5" min="5"'),
+    field("VAT rate (0.09 = 9%)", "params.vatRate", "number", 'step="0.01" min="0" max="1"'),
     field("Condition: normal", "params.condition.normal", "number", 'step="0.05" min="0"'),
     field("Condition: needs extra work", "params.condition.dirty", "number", 'step="0.05" min="0"'),
     field("Condition: very dirty", "params.condition.very_dirty", "number", 'step="0.05" min="0"'),
@@ -233,8 +234,9 @@ function runTest() {
       <tr><td>Work, one cleaner</td><td>${e.workMinutes} min (${hm(e.workMinutes)})</td></tr>
       <tr><td>Billed (after minimum)</td><td><b>${e.billableMinutes} min (${hm(e.billableMinutes)})</b></td></tr>
       <tr><td>Cleaners · on site</td><td>${e.cleaners} · ${hm(e.onSiteMinutes)}</td></tr>
-      <tr><td>Rate</td><td>${e.rate === null ? "<i>not set</i>" : "€" + e.rate + "/h"}</td></tr>
-      <tr class="big"><td>Customer sees</td><td>${e.price === null ? "Price by email" : "€" + e.price}</td></tr>
+      <tr><td>Rate (excl. VAT)</td><td>${e.rate === null ? "<i>not set</i>" : "€" + e.rate + "/h"}</td></tr>
+      <tr><td>Price excl. VAT · VAT</td><td>${e.price === null ? "—" : "€" + e.priceExcl.toFixed(2) + " · €" + e.vat.toFixed(2)}</td></tr>
+      <tr class="big"><td>Customer sees (incl. VAT)</td><td>${e.price === null ? "Price on request" : "€" + e.price.toFixed(2)}</td></tr>
     </table>
     <p class="hint">${e.included.length} tasks included.</p>`;
 }
@@ -245,7 +247,8 @@ $("#test").addEventListener("change", runTest);
 function renderSettings() {
   $("#booking-settings").innerHTML = [
     field("Opening time", "booking.open", "time"),
-    field("Closing time (job must end by)", "booking.close", "time"),
+    field("Last start time", "booking.close", "time"),
+    field("Latest finish (job incl. all cleaners must be done by)", "booking.latestEnd", "time"),
     field("Start times every (min)", "booking.stepMinutes", "number", 'step="15" min="15"'),
     field("Minimum notice (hours)", "booking.leadHours", "number", 'step="1" min="0"'),
     field("Teams working at the same time", "booking.teams", "number", 'step="1" min="1"'),
@@ -256,7 +259,9 @@ function renderSettings() {
     field("Phone", "business.phone", "tel"),
     field("WhatsApp number", "business.whatsapp", "tel"),
     field("KvK number", "business.kvk", "text"),
-    field("Service area (shown in FAQ)", "business.serviceArea", "text"),
+    field("VAT number", "business.vat", "text"),
+    field("Business address (shown in the footer)", "business.address", "text"),
+    field("Service area", "business.serviceArea", "text"),
   ].join("");
 }
 $("#export").addEventListener("click", () => {
@@ -360,6 +365,68 @@ $("#manual").addEventListener("submit", async (e) => {
 });
 
 // ---------- start ----------
+// ---------- photos ----------
+const SITE_PHOTOS = [
+  ["hero", "Home: main photo", "Top of the home page. A cleaner at work looks best."],
+  ["why", "Home: Why Whistle", "Next to the 'Why Whistle' text"],
+  ["regular", "Regular Cleaning", "Service card and Services page"],
+  ["deep", "Deep Detailed Cleaning", "Service card and Services page"],
+  ["move", "Move-in/out Cleaning", "Service card, Services page and the band near the bottom"],
+];
+let photoVersions = {};
+
+// Make big photos smaller before upload (max 1800 px, JPG).
+async function shrink(file) {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 1800 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((res) => c.toBlob(res, "image/jpeg", 0.85));
+}
+
+function photoCard(slot, label, hint, isBa) {
+  const v = photoVersions[slot];
+  const src = v ? `/photo/${slot}?v=${v}` : isBa ? "" : `/photo/${slot}`;
+  return `<div class="photo">
+    <div class="pic${src ? "" : " empty"}">${src ? `<img src="${src}" alt="">` : "No photo yet"}</div>
+    <b>${esc(label)}</b>${hint ? `<small>${esc(hint)}</small>` : ""}
+    <div class="row">
+      <label class="btn btn-ghost btn-small">${v || (!isBa && src) ? "Replace" : "Upload"}<input type="file" accept="image/*" data-slot="${slot}" hidden></label>
+      ${v ? `<button type="button" class="lang" data-del="${slot}">${isBa ? "Remove" : "Use default"}</button>` : ""}
+    </div>
+  </div>`;
+}
+
+async function loadPhotos() {
+  const r = await api("/api/admin/photos");
+  photoVersions = r.photos || {};
+  $("#photos-site").innerHTML = SITE_PHOTOS.map(([s, l, h]) => photoCard(s, l, h, false)).join("");
+  $("#photos-ba").innerHTML = ["regular", "deep", "move"].map((svc) => `<div class="ba-row"><b>${SVC_LABEL[svc].replace(" (empty)", "")}</b>
+    ${photoCard(`ba-${svc}-before`, "Before", "", true)}${photoCard(`ba-${svc}-after`, "After", "", true)}</div>`).join("");
+}
+
+document.addEventListener("change", async (e) => {
+  const inp = e.target.closest("input[data-slot]");
+  if (!inp || !inp.files[0]) return;
+  const label = inp.closest("label");
+  label.firstChild.textContent = "Uploading…";
+  try {
+    const blob = await shrink(inp.files[0]);
+    const res = await fetch(`/api/admin/photos/${inp.dataset.slot}`, { method: "PUT", headers: { authorization: "Bearer " + token, "content-type": "image/jpeg" }, body: blob });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Upload failed");
+  } catch (err) {
+    alert(err.message);
+  }
+  loadPhotos();
+});
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-del]");
+  if (!b || !confirm("Remove this photo?")) return;
+  await api(`/api/admin/photos/${b.dataset.del}`, "DELETE");
+  loadPhotos();
+});
+
 async function start() {
   $("#login").hidden = true;
   $("#app").hidden = false;
@@ -372,5 +439,6 @@ async function start() {
   renderTestForm();
   runTest();
   loadBookings();
+  loadPhotos().catch(() => {});
 }
 if (token) start().catch(logout);

@@ -26,6 +26,7 @@
         <nav class="tabs" role="tablist">
           <button class="tab on" data-tab="bookings">Bookings</button>
           <button class="tab" data-tab="calc">Calculator</button>
+          <button class="tab" data-tab="photos">Photos</button>
           <button class="tab" data-tab="settings">Settings</button>
         </nav>
         <div class="top-actions">
@@ -83,8 +84,8 @@
           <h2>Calculator</h2>
           <p class="hint">Every value here drives the estimate customers see. Changes show in the test panel right away; customers only see them after you press <b>Save changes</b>.</p>
 
-          <h3 class="mt">Hourly rates (€ incl. VAT)</h3>
-          <p class="hint">Leave a rate empty to show “price by email” to customers for that service.</p>
+          <h3 class="mt">Hourly rates (€ excl. VAT)</h3>
+          <p class="hint">Customers see prices incl. VAT (rate in Factors). Leave a rate empty to show “price on request” for that service.</p>
           <div class="grid" id="rates"></div>
 
           <h3 class="mt">Per service</h3>
@@ -116,6 +117,17 @@
           </div>
         </aside>
       </div>
+    </main>
+
+    <!-- PHOTOS -->
+    <main class="wrap panel" data-panel="photos" hidden>
+      <h2>Photos</h2>
+      <p class="hint">Photos on the website. They change straight away, no need to press Save. JPG or PNG; big photos are made smaller automatically. Landscape works best.</p>
+      <h3 class="mt">Website photos</h3>
+      <div class="photo-grid" id="photos-site"></div>
+      <h3 class="mt">Before and after (Services page)</h3>
+      <p class="hint">Take both photos from the same spot so the slider lines up. A service shows the slider only when it has both photos.</p>
+      <div id="photos-ba"></div>
     </main>
 
     <!-- SETTINGS -->
