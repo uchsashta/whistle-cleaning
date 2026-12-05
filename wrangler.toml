@@ -7,7 +7,7 @@ compatibility_date = "2026-11-01"
 directory = "./public"
 binding = "ASSETS"
 not_found_handling = "404-page"
-run_worker_first = ["/api/*", "/photo/*", "/", "/services", "/prices", "/book", "/privacy", "/*.html"]
+run_worker_first = ["/api/*", "/photo/*", "/", "/services", "/prices", "/book", "/privacy", "/*.html", "/en", "/en/*", "/tips", "/tips/*", "/schoonmaak-*", "/dieptereiniging-*", "/verhuisschoonmaak-*", "/veelgestelde-vragen", "/sitemap.xml"]
 
 [[d1_databases]]
 binding = "DB"

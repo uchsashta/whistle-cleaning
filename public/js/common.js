@@ -1,9 +1,14 @@
 // Shared by every public page: language (Dutch by default), text, header/footer details, small helpers.
 import { TEXT } from "./text.js";
+import { localize } from "./routes.js";
 
-export let lang = (() => {
+// Pages with their own English address set the language (html data-lang); other pages use the last choice.
+const fixed = document.documentElement.dataset.lang;
+const store = (l) => { try { localStorage.setItem("wc-lang", l); } catch {} };
+export let lang = fixed || (() => {
   try { return localStorage.getItem("wc-lang") === "en" ? "en" : "nl"; } catch { return "nl"; }
 })();
+if (fixed) store(fixed);
 const listeners = [];
 export const onLang = (fn) => listeners.push(fn);
 
@@ -38,13 +43,15 @@ function applyText() {
   $$("[data-t]").forEach((el) => { el.textContent = T(el.dataset.t, el.dataset.v ? JSON.parse(el.dataset.v) : {}); });
   $$("[data-t-aria]").forEach((el) => el.setAttribute("aria-label", T(el.dataset.tAria)));
   if (document.body.dataset.title) document.title = T(document.body.dataset.title);
+  // links go to the page in the same language
+  $$("a[href^='/']:not([data-lang-toggle])").forEach((a) => a.setAttribute("href", localize(a.getAttribute("href"), lang)));
   // the language button shows the other language
   $$("[data-lang-toggle]").forEach((b) => { b.textContent = lang === "en" ? "NL" : "EN"; b.setAttribute("aria-label", T("lang.to")); });
 }
 
 function setLang(l) {
   lang = l === "en" ? "en" : "nl";
-  try { localStorage.setItem("wc-lang", lang); } catch {}
+  store(lang);
   applyText();
   listeners.forEach((fn) => fn(lang));
 }
@@ -67,7 +74,12 @@ async function fillBusiness() {
 }
 
 document.addEventListener("click", (e) => {
-  if (e.target.closest("[data-lang-toggle]")) setLang(lang === "en" ? "nl" : "en");
+  const tg = e.target.closest("[data-lang-toggle]");
+  if (tg) {
+    // a link goes to the other language's address; a button switches this page in place
+    if (tg.tagName === "A") store(lang === "en" ? "nl" : "en");
+    else setLang(lang === "en" ? "nl" : "en");
+  }
   const m = e.target.closest(".menu-btn");
   if (m) {
     const open = m.getAttribute("aria-expanded") !== "true";
@@ -78,3 +90,11 @@ document.addEventListener("click", (e) => {
 
 applyText();
 fillBusiness();
+
+// Count this visit (no cookies). Devices where the owner opened Studio are not counted.
+try {
+  if (localStorage.getItem("wc-owner") !== "1") {
+    const body = JSON.stringify({ path: location.pathname, ref: document.referrer, lang });
+    navigator.sendBeacon?.("/api/hit", new Blob([body], { type: "application/json" })) || fetch("/api/hit", { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } });
+  }
+} catch {}

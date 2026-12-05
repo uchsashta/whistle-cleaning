@@ -8,6 +8,7 @@ export const TEXT = {
   "nav.bookC": ["Schoonmaak boeken", "Book a cleaning"],
   "nav.priceShort": ["Prijs", "Price"],
   "nav.menu": ["Menu", "Menu"],
+  "nav.tips": ["Tips", "Tips"],
   "lang.to": ["Switch to English", "Schakel naar Nederlands"],
   "cta.total": ["Bekijk je totaalprijs", "See your total"],
   "cta.call": ["Bel {phone}", "Call {phone}"],
@@ -15,6 +16,14 @@ export const TEXT = {
   "foot.about": ["Professionele schoonmaak aan huis in Amsterdam. Elke dag, 07:00–22:00.", "Professional home cleaning in Amsterdam. Every day, 07:00–22:00."],
   "foot.legal": ["© Whistle Solutions · KvK {kvk} · btw {vat}", "© Whistle Solutions · KvK {kvk} · VAT {vat}"],
   "foot.privacy": ["Privacy", "Privacy"],
+  "foot.areas": ["Werkgebied", "Service area"],
+  "foot.more": ["Meer", "More"],
+  "foot.faq": ["Veelgestelde vragen", "FAQ"],
+  "foot.compare": ["Alle diensten vergelijken", "Compare all services"],
+  "crumb.home": ["Home", "Home"],
+  "c.read": ["Lees meer", "Read more"],
+  "c.updated": ["Bijgewerkt", "Updated"],
+  "ex.home": ["Woning", "Home"], "ex.svc": ["Schoonmaak", "Clean"], "ex.price": ["Prijs incl. btw", "Price incl. VAT"],
 
   // services (names)
   "svc.regular": ["Reguliere schoonmaak", "Regular Cleaning"],
@@ -25,6 +34,7 @@ export const TEXT = {
 
   // home
   "home.title": ["Schoonmaak aan huis in Amsterdam | Whistle Cleaning", "Home cleaning in Amsterdam | Whistle Cleaning"],
+  "home.desc": ["Professionele schoonmaak aan huis in Amsterdam, Amstelveen en Diemen: reguliere schoonmaak, dieptereiniging en verhuisschoonmaak. Bekijk direct je prijs en boek online, elke dag 07:00–22:00.", "Professional home cleaning in Amsterdam, Amstelveen and Diemen: regular, deep and move-in/out cleaning. See your price now and book online, every day 07:00–22:00."],
   "home.kicker": ["Schoonmaak aan huis in Amsterdam", "Home cleaning in Amsterdam"],
   "home.h1": ["Een smetteloos huis, door een vast professioneel team.", "A spotless home, by a regular professional team."],
   "home.lede": ["Getrainde schoonmakers, een vaste werkwijze en alle apparatuur mee.", "Trained cleaners, a set way of working and all equipment brought."],
@@ -68,6 +78,8 @@ export const TEXT = {
 
   // services page
   "svcp.title": ["Schoonmaakdiensten in Amsterdam: wat is inbegrepen | Whistle Cleaning", "Cleaning services in Amsterdam: what's included | Whistle Cleaning"],
+  "svcp.desc": ["Reguliere schoonmaak, dieptereiniging en verhuisschoonmaak in Amsterdam. Bekijk per kamer wat we schoonmaken en welke extra's je kunt toevoegen.", "Regular, deep and move-in/out cleaning in Amsterdam. See room by room what we clean and which extras you can add."],
+  "svcp.more": ["Alles over {name}", "All about {name}"],
   "svcp.kicker": ["Diensten", "Services"],
   "svcp.h1": ["Wat is inbegrepen", "What's included"],
   "svcp.when": ["Boek dit als", "Book this when"],
@@ -82,6 +94,7 @@ export const TEXT = {
 
   // calculator
   "calc.title": ["Prijs schoonmaak berekenen in Amsterdam | Whistle Cleaning", "Cleaning price calculator, Amsterdam | Whistle Cleaning"],
+  "calc.desc": ["Bereken in een minuut wat de schoonmaak van je huis kost, incl. btw. Vanaf €25 per uur, alle apparatuur inbegrepen. Daarna direct online boeken.", "Work out in a minute what cleaning your home costs, incl. VAT. From €25 per hour, all equipment included. Then book online straight away."],
   "calc.step": ["Stap {n} van 4", "Step {n} of 4"],
   "calc.q1": ["Welke schoonmaak heb je nodig?", "Which clean do you need?"],
   "calc.notSure": ["Twijfel je?", "Not sure?"],
@@ -123,6 +136,7 @@ export const TEXT = {
 
   // booking
   "book.title": ["Boeken | Whistle Cleaning", "Book | Whistle Cleaning"],
+  "book.desc": ["Kies een dag en tijd voor je schoonmaak.", "Pick a day and time for your cleaning."],
   "book.gateH": ["Bekijk eerst je prijsschatting", "First see your estimate"],
   "book.gateP": ["Om te boeken vertel je ons eerst over je huis. Je ziet een geschatte prijs voordat je een dag en tijd kiest.", "To book, tell us about your home first. You will see an estimated price before you pick a day and time."],
   "book.time": ["Ongeveer {h} bij je thuis", "About {h} at your home"],
