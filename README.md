@@ -55,5 +55,7 @@ npx wrangler dev        # http://localhost:8787 and http://localhost:8787/admin
 - `public/js/text.js` – all website text in Dutch and English
 - `public/js/estimate.js` – the calculation (same code in the browser Studio and on the server)
 - `src/index.js` – API: estimate, availability, bookings, admin
+- `src/render.js` – sends each page fully written out in Dutch (for Google), plus the business details as structured data
+- `public/robots.txt`, `public/sitemap.xml` – for search engines (add new pages to the sitemap)
 - `src/defaults.js` – starting values for the calculator (copied from the task sheet)
 - `migrations/0001_init.sql` – bookings and settings tables (already applied); the photos table is created automatically on the first photo upload
