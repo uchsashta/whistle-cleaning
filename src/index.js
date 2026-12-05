@@ -1,5 +1,6 @@
 // Whistle Cleaning — Cloudflare Worker: serves the website (static assets) and the JSON API.
 import { DEFAULT_CONFIG } from "./defaults.js";
+import { renderPage } from "./render.js";
 import { estimate, rateFor, toMin, toHHMM, SERVICES } from "../public/js/estimate.js";
 
 const json = (data, status = 200) =>
@@ -351,6 +352,19 @@ export default {
       if (def.ok) return def;
       return new Response("Not found", { status: 404 });
     }
-    return env.ASSETS.fetch(request);
+    const res = await env.ASSETS.fetch(request);
+    // pages are sent fully written out (Dutch), so search engines read the text without running scripts
+    if (!(res.headers.get("content-type") || "").includes("text/html") || url.pathname.startsWith("/admin")) return res;
+    try {
+      const cfg = await getConfig(env);
+      return renderPage(res, {
+        business: cfg.business, photos: await photoVersions(env),
+        rate: rateFor(cfg, "deep", "oneoff") ?? rateFor(cfg, "regular", "oneoff"),
+        minHours: Object.fromEntries(SERVICES.map((x) => [x, cfg.services?.[x]?.minHours ?? 0])),
+      });
+    } catch (err) {
+      console.error(err);
+      return res;
+    }
   },
 };

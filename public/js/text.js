@@ -24,7 +24,7 @@ export const TEXT = {
   "svc.move_furnished": ["Verhuisschoonmaak, gemeubileerd", "Move-in/out Cleaning, furnished"],
 
   // home
-  "home.title": ["Whistle Cleaning – Schoonmaak aan huis in Amsterdam", "Whistle Cleaning – Home cleaning in Amsterdam"],
+  "home.title": ["Schoonmaak aan huis in Amsterdam | Whistle Cleaning", "Home cleaning in Amsterdam | Whistle Cleaning"],
   "home.kicker": ["Schoonmaak aan huis in Amsterdam", "Home cleaning in Amsterdam"],
   "home.h1": ["Een smetteloos huis, door een vast professioneel team.", "A spotless home, by a regular professional team."],
   "home.lede": ["Getrainde schoonmakers, een vaste werkwijze en alle apparatuur mee.", "Trained cleaners, a set way of working and all equipment brought."],
@@ -67,7 +67,7 @@ export const TEXT = {
   "home.area": ["We maken huizen schoon in Amsterdam, Amstelveen en Diemen.", "Cleaning homes across Amsterdam, Amstelveen and Diemen."],
 
   // services page
-  "svcp.title": ["Diensten – Whistle Cleaning", "Services – Whistle Cleaning"],
+  "svcp.title": ["Schoonmaakdiensten in Amsterdam: wat is inbegrepen | Whistle Cleaning", "Cleaning services in Amsterdam: what's included | Whistle Cleaning"],
   "svcp.kicker": ["Diensten", "Services"],
   "svcp.h1": ["Wat is inbegrepen", "What's included"],
   "svcp.when": ["Boek dit als", "Book this when"],
@@ -81,7 +81,7 @@ export const TEXT = {
   "svcp.before": ["Voor", "Before"], "svcp.after": ["Na", "After"],
 
   // calculator
-  "calc.title": ["Prijzen – Whistle Cleaning", "Prices – Whistle Cleaning"],
+  "calc.title": ["Prijs schoonmaak berekenen in Amsterdam | Whistle Cleaning", "Cleaning price calculator, Amsterdam | Whistle Cleaning"],
   "calc.step": ["Stap {n} van 4", "Step {n} of 4"],
   "calc.q1": ["Welke schoonmaak heb je nodig?", "Which clean do you need?"],
   "calc.notSure": ["Twijfel je?", "Not sure?"],
@@ -122,7 +122,7 @@ export const TEXT = {
   "calc.error": ["Er ging iets mis. Probeer het opnieuw.", "Something went wrong. Please try again."],
 
   // booking
-  "book.title": ["Boeken – Whistle Cleaning", "Book – Whistle Cleaning"],
+  "book.title": ["Boeken | Whistle Cleaning", "Book | Whistle Cleaning"],
   "book.gateH": ["Bekijk eerst je prijsschatting", "First see your estimate"],
   "book.gateP": ["Om te boeken vertel je ons eerst over je huis. Je ziet een geschatte prijs voordat je een dag en tijd kiest.", "To book, tell us about your home first. You will see an estimated price before you pick a day and time."],
   "book.time": ["Ongeveer {h} bij je thuis", "About {h} at your home"],
