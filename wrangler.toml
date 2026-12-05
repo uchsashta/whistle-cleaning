@@ -1,0 +1,21 @@
+name = "whistle-cleaning"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Website files. API requests (/api/*) go to the Worker first.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "404-page"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "whistle-cleaning-db"
+database_id = "e66b9628-c6b8-45ec-a08b-52e8a3f34563"
+migrations_dir = "migrations"
+
+# The custom domain cleaning.whistlesolutions.nl is attached to this Worker in the Cloudflare dashboard.
+
+# The admin password is a secret, never stored in this file:
+#   npx wrangler secret put ADMIN_PASSWORD
