@@ -1330,10 +1330,8 @@ export const DEFAULT_CONFIG = {
  "business": {
   "email": "",
   "phone": "06 87 01 28 47",
-  "whatsapp": "+31687012847",
   "kvk": "94796882",
   "vat": "NL005108893B73",
-  "address": "Pieter Calandlaan 554, 1060 TV Amsterdam",
-  "serviceArea": "Amsterdam, Amstelveen, Diemen"
+  "address": "Pieter Calandlaan 554, 1060 TV Amsterdam"
  }
 };

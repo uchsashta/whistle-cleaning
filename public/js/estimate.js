@@ -11,7 +11,7 @@ const num = (v, d = 0) => {
 };
 const yes = (v) => v === true || v === "yes" || v === "true" || v === 1 || v === "1";
 
-export function normaliseInputs(raw = {}) {
+function normaliseInputs(raw = {}) {
   const service = SERVICES.includes(raw.service) ? raw.service : "regular";
   return {
     service,
@@ -33,7 +33,7 @@ export function normaliseInputs(raw = {}) {
   };
 }
 
-export function unitQuantities(cfg, i) {
+function unitQuantities(cfg, i) {
   const p = cfg.params || {};
   const sf = num(p.studioFactor, 0.7);
   return {

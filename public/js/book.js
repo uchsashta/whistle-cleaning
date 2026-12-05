@@ -8,7 +8,8 @@ if (est && (!est.token || Date.now() - (est.at || 0) > 7 * 86400e3)) est = null;
 let cfg = null;
 let days = [];
 let day = null, time = null;
-let slots = null;
+let slots = null; // free start times for the chosen day
+let all = []; // every start time the job could fit in that day
 let addr = null; // result of the postcode lookup
 
 const iso = (d) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" });
@@ -27,7 +28,7 @@ function svcName() {
 function buildDays() {
   const lead = (cfg?.booking?.leadHours ?? 24) * 3600e3;
   const first = new Date(Date.now() + lead);
-  days = Array.from({ length: 21 }, (_, i) => iso(new Date(first.getTime() + i * 86400e3)));
+  days = Array.from({ length: Math.min(28, cfg?.booking?.maxDaysAhead ?? 21) }, (_, i) => iso(new Date(first.getTime() + i * 86400e3)));
   if (!day) day = days[0];
 }
 
@@ -47,8 +48,13 @@ function renderPick() {
   $("#start-on").textContent = T("book.startOn", { day: dayLabel(day) });
   $("#rule").textContent = T("book.rule", { end: cfg?.booking?.latestEnd || "22:30" });
   if (slots === null) $("#times").innerHTML = `<p class="muted">${esc(T("book.loading"))}</p>`;
-  else if (!slots.length) $("#times").innerHTML = `<p class="muted" style="grid-column: 1 / -1">${esc(T("book.none"))}</p>`;
-  else $("#times").innerHTML = slots.map((t) => `<button type="button" class="time" data-time="${t}" aria-pressed="${t === time}">${t}</button>`).join("");
+  else {
+    const free = new Set(slots);
+    $("#times").innerHTML = all.map((t) => free.has(t)
+      ? `<button type="button" class="time" data-time="${t}" aria-pressed="${t === time}">${t}</button>`
+      : `<button type="button" class="time" disabled>${t}</button>`).join("")
+      + (slots.length ? "" : `<p class="muted" style="grid-column: 1 / -1; margin: 4px 0 0">${esc(T("book.none"))}</p>`);
+  }
   $("#startend").hidden = !time;
   if (time) $("#startend").textContent = T("book.startEnd", { s: time, e: fmt(toMin(time) + est.estimate.onSiteMinutes) });
   $("#cont").disabled = !time;
@@ -62,6 +68,7 @@ async function loadSlots(findFirst = false) {
     const r = await api("/api/availability", { date: day, inputs: est.inputs });
     if (asked !== day) return;
     slots = r.slots;
+    all = r.all;
     // first visit: jump to the first day that still has times
     if (findFirst && !slots.length && days.indexOf(day) < 6) { day = days[days.indexOf(day) + 1]; return loadSlots(true); }
   } catch {

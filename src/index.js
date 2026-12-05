@@ -1,6 +1,6 @@
 // Whistle Cleaning — Cloudflare Worker: serves the website (static assets) and the JSON API.
 import { DEFAULT_CONFIG } from "./defaults.js";
-import { estimate, normaliseInputs, rateFor, toMin, toHHMM, SERVICES } from "../public/js/estimate.js";
+import { estimate, rateFor, toMin, toHHMM, SERVICES } from "../public/js/estimate.js";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -87,16 +87,26 @@ function freeSlots(cfg, date, duration, busy) {
   return slots;
 }
 
+// Start times the job could fit in on an empty day (taken ones are shown crossed out).
+function allSlots(cfg, duration) {
+  const b = cfg.booking;
+  const lastStart = toMin(b.close), latestEnd = toMin(b.latestEnd || b.close);
+  const step = Math.max(15, Number(b.stepMinutes) || 30);
+  const out = [];
+  for (let s = toMin(b.open); s <= lastStart && s + duration <= latestEnd; s += step) out.push(toHHMM(s));
+  return out;
+}
+
 // ---------- public views ----------
-function publicConfig(cfg, photos = {}) {
-  const list = (svc) => cfg.tasks.filter((t) => t.in?.[svc]).map((t) => ({ id: t.id, area: t.area, en: t.en, nl: t.nl, unit: t.unit }));
+// Only what the public pages use.
+function publicConfig(cfg, photos) {
+  const b = cfg.business || {};
   return {
-    business: cfg.business,
-    booking: { open: cfg.booking.open, close: cfg.booking.close, latestEnd: cfg.booking.latestEnd || cfg.booking.close, leadHours: cfg.booking.leadHours, maxDaysAhead: cfg.booking.maxDaysAhead },
+    business: { phone: b.phone, email: b.email, kvk: b.kvk, vat: b.vat, address: b.address },
+    booking: { latestEnd: cfg.booking.latestEnd || cfg.booking.close, leadHours: cfg.booking.leadHours, maxDaysAhead: cfg.booking.maxDaysAhead },
     rate: rateFor(cfg, "deep", "oneoff") ?? rateFor(cfg, "regular", "oneoff"),
-    vatRate: cfg.params?.vatRate ?? 0.09,
     addons: (cfg.addons || []).map((a) => ({ key: a.key, taskId: a.taskId, en: a.en, nl: a.nl })),
-    includes: Object.fromEntries(SERVICES.map((s) => [s, list(s)])),
+    included: Object.fromEntries(SERVICES.map((s) => [s, cfg.tasks.filter((t) => t.in?.[s]).map((t) => t.id)])),
     minHours: Object.fromEntries(SERVICES.map((s) => [s, cfg.services?.[s]?.minHours ?? 0])),
     photos,
   };
@@ -104,8 +114,6 @@ function publicConfig(cfg, photos = {}) {
 
 function customerEstimate(e) {
   return {
-    service: e.inputs.service,
-    frequency: e.inputs.frequency,
     workHours: Math.round((e.billableMinutes / 60) * 10) / 10,
     cleaners: e.cleaners,
     onSiteMinutes: e.onSiteMinutes,
@@ -113,7 +121,6 @@ function customerEstimate(e) {
     vat: e.vat,
     vatRate: e.vatRate,
     price: e.price,
-    addonsApplied: e.addonsApplied,
   };
 }
 
@@ -205,7 +212,7 @@ async function api(request, env, url) {
     const cfg = await getConfig(env);
     const e = estimate(cfg, body.inputs || {});
     const slots = freeSlots(cfg, body.date, e.onSiteMinutes, await dayBookings(env, body.date));
-    return json({ date: body.date, onSiteMinutes: e.onSiteMinutes, slots });
+    return json({ slots, all: allSlots(cfg, e.onSiteMinutes) });
   }
 
   if (path === "/api/bookings" && method === "POST") {
@@ -235,7 +242,7 @@ async function api(request, env, url) {
       e.price === null ? null : e.price * 100, name, email, phone, address, postcode, clean(c.notes, 1000),
       body.lang === "nl" ? "nl" : "en"
     ).run();
-    return json({ ok: true, ref, date: body.date, time: body.time, estimate: customerEstimate(e) });
+    return json({ ok: true, ref });
   }
 
   // admin
@@ -262,7 +269,7 @@ async function api(request, env, url) {
       if (!/^image\/(jpeg|png|webp)$/.test(type)) return bad("Upload a JPG, PNG or WebP image");
       const buf = await request.arrayBuffer();
       if (buf.byteLength > 1800000) return bad("Image is too large (max 1.8 MB after resizing)");
-      // same as migrations/0002_photos.sql, so uploads work even if the migration was not applied
+      // the photos table is created on the first upload
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS photos (slot TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, updated_at TEXT NOT NULL)").run();
       await env.DB.prepare("INSERT INTO photos (slot, mime, data, updated_at) VALUES (?,?,?,?) ON CONFLICT(slot) DO UPDATE SET mime = excluded.mime, data = excluded.data, updated_at = excluded.updated_at")
         .bind(ph[1], type, buf, new Date().toISOString()).run();
@@ -296,7 +303,7 @@ async function api(request, env, url) {
         `INSERT INTO bookings (id, ref, created_at, date, start_min, end_min, kind, status, service, price_cents, name, email, phone, address, postcode, notes, lang)
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
       ).bind(
-        id, ref, new Date().toISOString(), body.date, s, e, kind, kind === "block" ? "confirmed" : "confirmed",
+        id, ref, new Date().toISOString(), body.date, s, e, kind, "confirmed",
         service, Number.isFinite(Number(body.price)) && body.price !== "" && body.price !== null ? Math.round(Number(body.price) * 100) : null,
         clean(body.name, 120), clean(body.email, 160), clean(body.phone, 40), clean(body.address, 200),
         clean(body.postcode, 12), clean(body.notes, 1000), "en"

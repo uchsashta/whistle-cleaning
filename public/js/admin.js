@@ -1,21 +1,24 @@
+// Whistle Studio: bookings, calculator, photos and settings.
 import { estimate, UNITS, SERVICES, FREQUENCIES, toHHMM } from "./estimate.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const eur = (n) => "€" + Number(n).toFixed(2).replace(".", ",");
 
 let token = sessionStorage.getItem("wc-admin") || "";
-let cfg = null; // draft config being edited
-let saved = ""; // JSON of the saved config, to detect unsaved changes
+let cfg = null; // config being edited
+let saved = ""; // JSON of the saved config, to spot unsaved changes
 
-const SVC_LABEL = { regular: "Regular", deep: "Deep", move: "Move-out (empty)", move_furnished: "Move-out (furnished)" };
-const FREQ_LABEL = { oneoff: "one-off", weekly: "weekly", biweekly: "every 2 weeks", fourweekly: "every 4 weeks" };
+const SVC_LABEL = { regular: "Regular Cleaning", deep: "Deep Detailed Cleaning", move: "Move-in/out, empty", move_furnished: "Move-in/out, furnished" };
+const FREQ_LABEL = { oneoff: "once", weekly: "every week", biweekly: "every 2 weeks", fourweekly: "every 4 weeks" };
 const UNIT_LABEL = {
   job: "per job", kitchen: "per kitchen", bathroom: "per bathroom", toilet: "per separate toilet", bedroom: "per bedroom",
   living: "per living room", home: "per home", flight: "per stairs flight", window: "per window", balcony: "per balcony",
   storage: "per storage room", floor50: "per floor area (m² ÷ base)",
 };
 const AREAS = ["setup", "kitchen", "bathroom", "toilet", "bedroom", "living", "hallway", "windows", "balcony", "floors"];
+const STATUSES = ["pending", "confirmed", "done", "cancelled"];
 
 async function api(path, method = "GET", body) {
   const res = await fetch(path, {
@@ -50,16 +53,14 @@ $("#login-form").addEventListener("submit", async (e) => {
 });
 
 // ---------- tabs ----------
-$$(".tab").forEach((b) => b.addEventListener("click", () => {
-  $$(".tab").forEach((x) => x.classList.toggle("on", x === b));
-  $$(".panel").forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
+$$(".stabs button").forEach((b) => b.addEventListener("click", () => {
+  $$(".stabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+  $$(".spanel").forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
 }));
 
-// ---------- dirty / save ----------
+// ---------- unsaved changes ----------
 function markDirty() {
-  const d = JSON.stringify(cfg) !== saved;
-  $("#dirty").hidden = !d;
-  $("#save").hidden = !d;
+  $("#save").hidden = JSON.stringify(cfg) === saved;
   runTest();
 }
 $("#save").addEventListener("click", async () => {
@@ -72,11 +73,11 @@ $("#save").addEventListener("click", async () => {
   }
 });
 window.addEventListener("beforeunload", (e) => {
-  if (cfg && JSON.stringify(cfg) !== saved) { e.preventDefault(); e.returnValue = ""; }
+  if (cfg && JSON.stringify(cfg) !== saved) e.preventDefault();
 });
 
-// generic binding: inputs with data-path="a.b.c" edit cfg at that path
-function getPath(obj, path) { return path.split(".").reduce((o, k) => (o == null ? o : o[k]), obj); }
+// inputs with data-path="a.b.c" edit cfg at that path
+const getPath = (obj, path) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), obj);
 function setPath(obj, path, val) {
   const ks = path.split(".");
   let o = obj;
@@ -85,7 +86,7 @@ function setPath(obj, path, val) {
 }
 function field(label, path, type = "number", extra = "") {
   const v = getPath(cfg, path);
-  return `<label class="num">${esc(label)}<input type="${type}" data-path="${path}" data-type="${type}" value="${v ?? ""}" ${extra}></label>`;
+  return `<label class="field">${esc(label)}<input type="${type}" data-path="${path}" data-type="${type}" value="${esc(v ?? "")}" ${extra}></label>`;
 }
 document.addEventListener("input", (e) => {
   const el = e.target;
@@ -98,10 +99,9 @@ document.addEventListener("input", (e) => {
 
 // ---------- calculator ----------
 function renderRates() {
-  const parts = FREQUENCIES.map((f) => field(`Regular, ${FREQ_LABEL[f]}`, `services.regular.rates.${f}`, "number", 'step="0.5" min="0" placeholder="e.g. 34" data-nullable="1"'));
-  for (const s of ["deep", "move", "move_furnished"]) parts.push(field(SVC_LABEL[s], `services.${s}.rate`, "number", 'step="0.5" min="0" placeholder="e.g. 45" data-nullable="1"'));
-  $("#rates").innerHTML = parts.join("");
-  $$("#rates input").forEach((i) => (i.dataset.nullable = "1"));
+  const nullable = 'step="0.5" min="0" placeholder="empty = on request" data-nullable="1"';
+  $("#rates").innerHTML = FREQUENCIES.map((f) => field(`Regular, ${FREQ_LABEL[f]}`, `services.regular.rates.${f}`, "number", nullable))
+    .concat(["deep", "move", "move_furnished"].map((s) => field(SVC_LABEL[s], `services.${s}.rate`, "number", nullable))).join("");
 }
 function renderServices() {
   $("#svc-table").innerHTML = `<tr><th>Service</th><th>Cleaners sent</th><th>Minimum hours billed</th></tr>` +
@@ -111,12 +111,12 @@ function renderServices() {
 }
 function renderParams() {
   $("#params").innerHTML = [
-    field("Studio: room factor (bedroom + living)", "params.studioFactor", "number", 'step="0.05" min="0"'),
+    field("VAT rate (0.09 = 9%)", "params.vatRate", "number", 'step="0.01" min="0" max="1"'),
+    field("Studio: room factor", "params.studioFactor", "number", 'step="0.05" min="0"'),
     field("Floor tasks: base m²", "params.floorBaseM2", "number", 'step="1" min="1"'),
     field("Pets factor", "params.petFactor", "number", 'step="0.05" min="1"'),
     field("Team efficiency (2+ cleaners)", "params.teamEfficiency", "number", 'step="0.05" min="0.1" max="1"'),
     field("Round time on site to (min)", "params.roundToMinutes", "number", 'step="5" min="5"'),
-    field("VAT rate (0.09 = 9%)", "params.vatRate", "number", 'step="0.01" min="0" max="1"'),
     field("Condition: normal", "params.condition.normal", "number", 'step="0.05" min="0"'),
     field("Condition: needs extra work", "params.condition.dirty", "number", 'step="0.05" min="0"'),
     field("Condition: very dirty", "params.condition.very_dirty", "number", 'step="0.05" min="0"'),
@@ -124,18 +124,18 @@ function renderParams() {
 }
 function renderAddons() {
   const ids = cfg.tasks.map((t) => t.id);
-  $("#addon-table").innerHTML = `<tr><th>Key</th><th>Task</th><th>Multiply by</th><th>English</th><th>Dutch</th><th></th></tr>` +
+  $("#addon-table").innerHTML = `<tr><th>Key</th><th>Task</th><th>Times</th><th>English</th><th>Dutch</th><th></th></tr>` +
     cfg.addons.map((a, i) => `<tr>
       <td><input data-path="addons.${i}.key" value="${esc(a.key)}" size="9"></td>
       <td><select data-path="addons.${i}.taskId">${ids.map((id) => `<option${id === a.taskId ? " selected" : ""}>${id}</option>`).join("")}</select></td>
       <td><select data-path="addons.${i}.per">${["kitchen", "bedroom", "bathroom", "job"].map((u) => `<option value="${u}"${u === a.per ? " selected" : ""}>${UNIT_LABEL[u]}</option>`).join("")}</select></td>
       <td><input data-path="addons.${i}.en" value="${esc(a.en)}"></td>
       <td><input data-path="addons.${i}.nl" value="${esc(a.nl)}"></td>
-      <td><button class="x" data-del-addon="${i}" title="Remove">×</button></td></tr>`).join("");
+      <td><button type="button" class="x" data-del-addon="${i}" aria-label="Remove">×</button></td></tr>`).join("");
 }
 function renderTasks() {
-  const q = ($("#task-filter").value || "").toLowerCase();
-  $("#task-table").innerHTML = `<thead><tr><th>ID</th><th>Area</th><th>Task (English)</th><th>Task (Dutch)</th><th>Min</th><th>Unit</th><th title="Regular">Reg</th><th title="Deep">Deep</th><th title="Move-out empty">Move</th><th title="Move-out furnished">Furn</th><th></th></tr></thead><tbody>` +
+  const q = $("#task-filter").value.toLowerCase();
+  $("#task-table").innerHTML = `<thead><tr><th>ID</th><th>Area</th><th>Task (English)</th><th>Task (Dutch)</th><th>Min</th><th>Unit</th><th title="Regular">Reg</th><th title="Deep">Deep</th><th title="Move-in/out, empty">Move</th><th title="Move-in/out, furnished">Furn</th><th></th></tr></thead><tbody>` +
     cfg.tasks.map((t, i) => {
       if (q && !`${t.id} ${t.area} ${t.en} ${t.nl}`.toLowerCase().includes(q)) return "";
       return `<tr>
@@ -146,7 +146,7 @@ function renderTasks() {
       <td><input type="number" min="0" step="0.5" data-type="number" data-path="tasks.${i}.min" value="${t.min}" class="min"></td>
       <td><select data-path="tasks.${i}.unit">${UNITS.map((u) => `<option value="${u}"${u === t.unit ? " selected" : ""}>${UNIT_LABEL[u]}</option>`).join("")}</select></td>
       ${SERVICES.map((s) => `<td class="c"><input type="checkbox" data-flag="${i}.${s}"${t.in?.[s] ? " checked" : ""}></td>`).join("")}
-      <td><button class="x" data-del-task="${i}" title="Remove">×</button></td></tr>`;
+      <td><button type="button" class="x" data-del-task="${i}" aria-label="Remove">×</button></td></tr>`;
     }).join("") + "</tbody>";
 }
 function renderCalc() { renderRates(); renderServices(); renderParams(); renderAddons(); renderTasks(); }
@@ -180,7 +180,6 @@ $("#add-task").addEventListener("click", () => {
   $("#task-filter").value = "";
   renderTasks();
   markDirty();
-  $("#task-table tbody tr:last-child input")?.focus();
 });
 $("#add-addon").addEventListener("click", () => {
   cfg.addons.push({ key: "addon" + (cfg.addons.length + 1), taskId: cfg.tasks[0].id, per: "kitchen", en: "New add-on", nl: "Nieuwe extra" });
@@ -188,7 +187,7 @@ $("#add-addon").addEventListener("click", () => {
   markDirty();
 });
 $("#reset").addEventListener("click", async () => {
-  if (!confirm("Load the default values into the editor? Nothing changes for customers until you press Save changes.")) return;
+  if (!confirm("Load the default tasks, factors and add-ons? Customers see nothing until you press Save changes.")) return;
   const d = await api("/api/admin/config/defaults");
   cfg.tasks = d.tasks; cfg.params = d.params; cfg.addons = d.addons;
   for (const s of SERVICES) { cfg.services[s].cleaners = d.services[s].cleaners; cfg.services[s].minHours = d.services[s].minHours; }
@@ -198,47 +197,42 @@ $("#reset").addEventListener("click", async () => {
 
 // ---------- live test ----------
 const TEST_FIELDS = [
-  ["service", "select", SERVICES, "Service"], ["frequency", "select", FREQUENCIES, "Frequency (regular)"],
-  ["studio", "check", null, "Studio"], ["bedrooms", "num", 1, "Bedrooms"], ["living", "num", 1, "Living rooms"],
-  ["bathrooms", "num", 1, "Bathrooms"], ["toilets", "num", 1, "Separate toilets"], ["kitchens", "num", 1, "Kitchens"],
-  ["m2", "num", 50, "m²"], ["windows", "num", 6, "Windows"], ["stairs", "num", 0, "Stairs (flights)"],
-  ["balcony", "check", null, "Balcony"], ["storage", "check", null, "Storage room"], ["pets", "check", null, "Pets"],
+  ["service", "select", SERVICES, "Service"], ["frequency", "select", FREQUENCIES, "How often"],
+  ["bedrooms", "num", 1, "Bedrooms"], ["living", "num", 1, "Living rooms"], ["bathrooms", "num", 1, "Bathrooms"],
+  ["toilets", "num", 1, "Separate toilets"], ["kitchens", "num", 1, "Kitchens"], ["m2", "num", 55, "m²"],
+  ["windows", "num", 0, "Windows"], ["stairs", "num", 0, "Stairs"],
   ["condition", "select", ["normal", "dirty", "very_dirty"], "Condition"],
+  ["studio", "check", null, "Studio"], ["balcony", "check", null, "Balcony"], ["storage", "check", null, "Storage room"], ["pets", "check", null, "Pets"],
 ];
 function renderTestForm() {
   $("#test").innerHTML = TEST_FIELDS.map(([n, type, opt, label]) => {
-    if (type === "select") return `<label class="num">${label}<select name="${n}">${opt.map((o) => `<option value="${o}">${SVC_LABEL[o] || FREQ_LABEL[o] || o}</option>`).join("")}</select></label>`;
-    if (type === "check") return `<label class="check"><input type="checkbox" name="${n}"> ${label}</label>`;
-    return `<label class="num">${label}<input type="number" name="${n}" value="${opt}" min="0"></label>`;
-  }).join("") + `<div class="wide"><p class="label">Add-ons</p><div id="test-addons" class="checks"></div></div>`;
-  renderTestAddons();
-}
-function renderTestAddons() {
-  const on = new Set($$("#test-addons input:checked").map((i) => i.value));
-  $("#test-addons").innerHTML = cfg.addons.map((a) => `<label class="check"><input type="checkbox" value="${esc(a.key)}"${on.has(a.key) ? " checked" : ""}> ${esc(a.en)}</label>`).join("");
+    if (type === "select") return `<label class="field">${label}<select name="${n}">${opt.map((o) => `<option value="${o}">${SVC_LABEL[o] || FREQ_LABEL[o] || o.replace("_", " ")}</option>`).join("")}</select></label>`;
+    if (type === "check") return `<label class="check"><input type="checkbox" name="${n}"><span>${label}</span></label>`;
+    return `<label class="field">${label}<input type="number" name="${n}" value="${opt}" min="0"></label>`;
+  }).join("") + `<div style="grid-column: 1 / -1"><p class="hint" style="margin: 8px 0 4px">Add-ons</p><div id="test-addons" class="grid2"></div></div>`;
 }
 function runTest() {
   if (!cfg || !$("#test").elements.service) return;
-  renderTestAddons();
+  const on = new Set($$("#test-addons input:checked").map((i) => i.value));
+  $("#test-addons").innerHTML = cfg.addons.map((a) => `<label class="check"><input type="checkbox" value="${esc(a.key)}"${on.has(a.key) ? " checked" : ""}><span>${esc(a.en)}</span></label>`).join("");
   const f = $("#test").elements;
-  const inputs = {};
+  const inputs = { addons: [...on] };
   for (const [n, type] of TEST_FIELDS) inputs[n] = type === "check" ? f[n].checked : type === "num" ? +f[n].value : f[n].value;
-  inputs.addons = $$("#test-addons input:checked").map((i) => i.value);
   const e = estimate(cfg, inputs);
   const hm = (m) => `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, "0")}m`;
   $("#test-out").innerHTML = `
-    <table class="tbl out">
+    <table class="tbl out" style="margin-top: 14px">
       <tr><td>Task time</td><td>${e.baseMinutes} min</td></tr>
-      <tr><td>Add-ons</td><td>${e.addonMinutes} min ${e.addonsApplied.length ? "(" + e.addonsApplied.join(", ") + ")" : ""}</td></tr>
+      <tr><td>Add-ons</td><td>${e.addonMinutes} min</td></tr>
       <tr><td>× condition · × pets</td><td>${e.factor.condition} · ${e.factor.pets}</td></tr>
-      <tr><td>Work, one cleaner</td><td>${e.workMinutes} min (${hm(e.workMinutes)})</td></tr>
-      <tr><td>Billed (after minimum)</td><td><b>${e.billableMinutes} min (${hm(e.billableMinutes)})</b></td></tr>
+      <tr><td>Work, one cleaner</td><td>${hm(e.workMinutes)}</td></tr>
+      <tr><td>Billed (after minimum)</td><td><b>${hm(e.billableMinutes)}</b></td></tr>
       <tr><td>Cleaners · on site</td><td>${e.cleaners} · ${hm(e.onSiteMinutes)}</td></tr>
-      <tr><td>Rate (excl. VAT)</td><td>${e.rate === null ? "<i>not set</i>" : "€" + e.rate + "/h"}</td></tr>
-      <tr><td>Price excl. VAT · VAT</td><td>${e.price === null ? "—" : "€" + e.priceExcl.toFixed(2) + " · €" + e.vat.toFixed(2)}</td></tr>
-      <tr class="big"><td>Customer sees (incl. VAT)</td><td>${e.price === null ? "Price on request" : "€" + e.price.toFixed(2)}</td></tr>
+      <tr><td>Rate (excl. VAT)</td><td>${e.rate === null ? "<i>not set</i>" : eur(e.rate) + "/h"}</td></tr>
+      <tr><td>Excl. VAT · VAT</td><td>${e.price === null ? "—" : eur(e.priceExcl) + " · " + eur(e.vat)}</td></tr>
+      <tr class="big"><td>Customer sees</td><td>${e.price === null ? "On request" : eur(e.price)}</td></tr>
     </table>
-    <p class="hint">${e.included.length} tasks included.</p>`;
+    <p class="hint" style="margin-top: 8px">${e.included.length} tasks included.</p>`;
 }
 $("#test").addEventListener("input", runTest);
 $("#test").addEventListener("change", runTest);
@@ -248,20 +242,17 @@ function renderSettings() {
   $("#booking-settings").innerHTML = [
     field("Opening time", "booking.open", "time"),
     field("Last start time", "booking.close", "time"),
-    field("Latest finish (job incl. all cleaners must be done by)", "booking.latestEnd", "time"),
+    field("Latest finish (whole job done by)", "booking.latestEnd", "time"),
     field("Start times every (min)", "booking.stepMinutes", "number", 'step="15" min="15"'),
     field("Minimum notice (hours)", "booking.leadHours", "number", 'step="1" min="0"'),
     field("Teams working at the same time", "booking.teams", "number", 'step="1" min="1"'),
-    field("Bookable days ahead", "booking.maxDaysAhead", "number", 'step="1" min="1"'),
   ].join("");
   $("#business-settings").innerHTML = [
     field("Email", "business.email", "email"),
     field("Phone", "business.phone", "tel"),
-    field("WhatsApp number", "business.whatsapp", "tel"),
     field("KvK number", "business.kvk", "text"),
     field("VAT number", "business.vat", "text"),
-    field("Business address (shown in the footer)", "business.address", "text"),
-    field("Service area", "business.serviceArea", "text"),
+    field("Address", "business.address", "text"),
   ].join("");
 }
 $("#export").addEventListener("click", () => {
@@ -277,7 +268,7 @@ $("#import").addEventListener("change", async (e) => {
     const data = JSON.parse(await file.text());
     if (!Array.isArray(data.tasks)) throw new Error("No tasks in this file");
     cfg = data;
-    renderCalc(); renderSettings(); renderTestForm(); markDirty();
+    renderCalc(); renderSettings(); markDirty();
     alert("Loaded. Press Save changes to apply it.");
   } catch (err) {
     alert("Could not read this file: " + err.message);
@@ -287,75 +278,84 @@ $("#import").addEventListener("change", async (e) => {
 // ---------- bookings ----------
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" });
 const addDays = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+const intlPhone = (p) => { const d = String(p || "").replace(/\D/g, ""); return d.startsWith("06") ? "31" + d.slice(1) : d.startsWith("00") ? d.slice(2) : d; };
 
-async function loadBookings() {
-  const from = $("#f-from").value, to = $("#f-to").value;
-  const { bookings } = await api(`/api/admin/bookings?from=${from}&to=${to}`);
-  const show = $("#f-cancelled").checked ? bookings : bookings.filter((b) => b.status !== "cancelled");
-  if (!show.length) { $("#booking-list").innerHTML = `<p class="hint">No bookings in this period.</p>`; return; }
-  const byDate = {};
-  for (const b of show) (byDate[b.date] ||= []).push(b);
-  $("#booking-list").innerHTML = Object.entries(byDate).map(([d, list]) => `
-    <div class="day">
-      <h4>${new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h4>
-      ${list.map((b) => `
-        <div class="bk ${b.kind} st-${b.status}">
-          <div class="bk-time">${toHHMM(b.start_min)}–${toHHMM(b.end_min)}</div>
-          <div class="bk-main">
-            <b>${b.kind === "block" ? "Blocked" : esc(b.name || "—")}</b>
-            ${b.service ? `<span class="tag">${SVC_LABEL[b.service]}${b.frequency && b.service === "regular" ? " · " + FREQ_LABEL[b.frequency] : ""}</span>` : ""}
-            <span class="tag light">${b.kind === "online" ? "Online" : b.kind === "manual" ? "Added by you" : "Block"}</span>
-            ${b.ref && b.kind !== "block" ? `<span class="ref">${esc(b.ref)}</span>` : ""}
-            <div class="bk-meta">
-              ${[b.address && esc(b.address + (b.postcode ? ", " + b.postcode : "")), b.phone && `<a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>`, b.email && `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>`, b.price_cents != null && "€" + Math.round(b.price_cents / 100), b.minutes && Math.round(b.minutes / 6) / 10 + " h work, " + (b.cleaners || 1) + " cleaner(s)"].filter(Boolean).join(" · ")}
-            </div>
-            ${b.inputs ? `<div class="bk-meta">${esc(describeInputs(JSON.parse(b.inputs)))}</div>` : ""}
-            ${b.notes ? `<div class="bk-notes">${esc(b.notes)}</div>` : ""}
-          </div>
-          <div class="bk-actions">
-            ${b.kind !== "block" ? `<select data-status="${b.id}">${["pending", "confirmed", "done", "cancelled"].map((s) => `<option${s === b.status ? " selected" : ""}>${s}</option>`).join("")}</select>` : ""}
-            <button class="x" data-del-booking="${b.id}" title="Delete">×</button>
-          </div>
-        </div>`).join("")}
-    </div>`).join("");
-}
 function describeInputs(i) {
   const p = [i.studio ? "Studio" : `${i.bedrooms} bed, ${i.living} living`, `${i.bathrooms} bath`, `${i.toilets} toilet`, `${i.m2} m²`];
   if (i.windows) p.push(`${i.windows} windows`);
   if (i.stairs) p.push(`${i.stairs} stairs`);
-  if (i.balcony) p.push("balcony");
-  if (i.storage) p.push("storage");
-  if (i.pets) p.push("pets");
+  for (const k of ["balcony", "storage", "pets"]) if (i[k]) p.push(k);
   if (i.condition && i.condition !== "normal") p.push(i.condition.replace("_", " "));
   if (i.addons?.length) p.push("add-ons: " + i.addons.join(", "));
   return p.join(" · ");
 }
-document.addEventListener("change", async (e) => {
-  const s = e.target.closest("[data-status]");
-  if (!s) return;
-  await api(`/api/admin/bookings/${s.dataset.status}`, "PATCH", { status: s.value });
-  loadBookings();
-});
+
+function bookingCard(b) {
+  const isBlock = b.kind === "block";
+  const meta = [
+    b.address && `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address)}" target="_blank" rel="noopener">${esc(b.address)}</a>`,
+    b.phone && `<a href="tel:${esc(b.phone)}">${esc(b.phone)}</a> (<a href="https://wa.me/${intlPhone(b.phone)}" target="_blank" rel="noopener">WhatsApp</a>)`,
+    b.email && `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>`,
+    b.price_cents != null && eur(b.price_cents / 100) + " incl. VAT",
+    b.minutes && `${Math.round(b.minutes / 6) / 10} h work, ${b.cleaners || 1} cleaner(s)`,
+  ].filter(Boolean).join(" · ");
+  return `<div class="bk ${b.kind} st-${b.status}">
+    <div class="bk-time">${toHHMM(b.start_min)}–${toHHMM(b.end_min)}</div>
+    <div>
+      <b>${isBlock ? "Blocked" : esc(b.name || "—")}</b>
+      ${b.service ? `<span class="pilltag">${SVC_LABEL[b.service]}${b.service === "regular" && b.frequency ? " · " + FREQ_LABEL[b.frequency] : ""}</span>` : ""}
+      <span class="pilltag">${b.kind === "online" ? "Online" : isBlock ? "Block" : "Added by you"}</span>
+      ${isBlock ? "" : `<span class="bk-meta"> ${esc(b.ref)}</span>`}
+      ${meta ? `<div class="bk-meta">${meta}</div>` : ""}
+      ${b.inputs ? `<div class="bk-meta">${esc(describeInputs(JSON.parse(b.inputs)))}</div>` : ""}
+      ${b.notes ? `<div class="bk-notes">${esc(b.notes)}</div>` : ""}
+    </div>
+    <div class="status">
+      ${isBlock ? "" : STATUSES.map((s) => `<button type="button" data-status="${s}" data-id="${b.id}" aria-pressed="${s === b.status}">${s[0].toUpperCase() + s.slice(1)}</button>`).join("")}
+      <button type="button" class="del" data-del-booking="${b.id}">Delete</button>
+    </div>
+  </div>`;
+}
+
+async function loadBookings() {
+  const { bookings } = await api(`/api/admin/bookings?from=${$("#f-from").value}&to=${$("#f-to").value}`);
+  const pending = bookings.filter((b) => b.status === "pending").length;
+  $("#pending-count").hidden = !pending;
+  $("#pending-count").textContent = pending;
+  const show = $("#f-cancelled").checked ? bookings : bookings.filter((b) => b.status !== "cancelled");
+  if (!show.length) { $("#booking-list").innerHTML = `<p class="hint">No bookings in this period.</p>`; return; }
+  const byDate = {};
+  for (const b of show) (byDate[b.date] ||= []).push(b);
+  $("#booking-list").innerHTML = Object.entries(byDate).map(([d, list]) =>
+    `<h3 class="dayh">${new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3>${list.map(bookingCard).join("")}`).join("");
+}
+
 document.addEventListener("click", async (e) => {
+  const s = e.target.closest("[data-status]");
+  if (s) {
+    await api(`/api/admin/bookings/${s.dataset.id}`, "PATCH", { status: s.dataset.status });
+    loadBookings();
+  }
   const d = e.target.closest("[data-del-booking]");
-  if (!d) return;
-  if (!confirm("Delete this entry? Use status 'cancelled' if you want to keep a record.")) return;
-  await api(`/api/admin/bookings/${d.dataset.delBooking}`, "DELETE");
-  loadBookings();
+  if (d && confirm("Delete this entry? Choose Cancelled instead if you want to keep a record.")) {
+    await api(`/api/admin/bookings/${d.dataset.delBooking}`, "DELETE");
+    loadBookings();
+  }
+  const k = e.target.closest("[data-kind]");
+  if (k) {
+    $$("[data-kind]").forEach((b) => b.setAttribute("aria-pressed", String(b === k)));
+    $("#booking-fields").hidden = k.dataset.kind === "block";
+  }
 });
 ["#f-from", "#f-to", "#f-cancelled"].forEach((s) => $(s).addEventListener("change", loadBookings));
 
-$("#manual").addEventListener("change", (e) => {
-  if (e.target.name === "kind") $(".booking-only").hidden = e.target.value === "block";
-});
 $("#manual").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target;
-  const data = Object.fromEntries(new FormData(f).entries());
+  const kind = $("[data-kind][aria-pressed=true]").dataset.kind;
   try {
-    await api("/api/admin/bookings", "POST", data);
+    await api("/api/admin/bookings", "POST", { ...Object.fromEntries(new FormData(f).entries()), kind });
     f.reset();
-    $(".booking-only").hidden = false;
     $("#manual-error").hidden = true;
     loadBookings();
   } catch (err) {
@@ -364,10 +364,9 @@ $("#manual").addEventListener("submit", async (e) => {
   }
 });
 
-// ---------- start ----------
 // ---------- photos ----------
 const SITE_PHOTOS = [
-  ["hero", "Home: main photo", "Top of the home page. A cleaner at work looks best."],
+  ["hero", "Home: main photo", "Top of the home page"],
   ["why", "Home: Why Whistle", "Next to the 'Why Whistle' text"],
   ["regular", "Regular Cleaning", "Service card and Services page"],
   ["deep", "Deep Detailed Cleaning", "Service card and Services page"],
@@ -375,45 +374,45 @@ const SITE_PHOTOS = [
 ];
 let photoVersions = {};
 
-// Make big photos smaller before upload (max 1800 px, JPG).
+// big photos are made smaller before upload (max 1800 px, JPG)
 async function shrink(file) {
   const img = await createImageBitmap(file);
   const scale = Math.min(1, 1800 / Math.max(img.width, img.height));
   const c = document.createElement("canvas");
-  c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   return new Promise((res) => c.toBlob(res, "image/jpeg", 0.85));
 }
 
-function photoCard(slot, label, hint, isBa) {
+function photoCard(slot, label, hint, isPair) {
   const v = photoVersions[slot];
-  const src = v ? `/photo/${slot}?v=${v}` : isBa ? "" : `/photo/${slot}`;
+  const src = v ? `/photo/${slot}?v=${v}` : isPair ? "" : `/photo/${slot}`;
   return `<div class="photo">
     <div class="pic${src ? "" : " empty"}">${src ? `<img src="${src}" alt="">` : "No photo yet"}</div>
     <b>${esc(label)}</b>${hint ? `<small>${esc(hint)}</small>` : ""}
     <div class="row">
-      <label class="btn btn-ghost btn-small">${v || (!isBa && src) ? "Replace" : "Upload"}<input type="file" accept="image/*" data-slot="${slot}" hidden></label>
-      ${v ? `<button type="button" class="lang" data-del="${slot}">${isBa ? "Remove" : "Use default"}</button>` : ""}
+      <label class="btn b-line-d small">${src ? "Replace" : "Upload"}<input type="file" accept="image/*" data-slot="${slot}" hidden></label>
+      ${v ? `<button type="button" class="btn b-line-d small" data-del-photo="${slot}">${isPair ? "Remove" : "Use default"}</button>` : ""}
     </div>
   </div>`;
 }
 
 async function loadPhotos() {
-  const r = await api("/api/admin/photos");
-  photoVersions = r.photos || {};
+  photoVersions = (await api("/api/admin/photos")).photos;
   $("#photos-site").innerHTML = SITE_PHOTOS.map(([s, l, h]) => photoCard(s, l, h, false)).join("");
-  $("#photos-ba").innerHTML = ["regular", "deep", "move"].map((svc) => `<div class="ba-row"><b>${SVC_LABEL[svc].replace(" (empty)", "")}</b>
+  $("#photos-ba").innerHTML = ["regular", "deep", "move"].map((svc) => `<div class="ba-row"><b>${SVC_LABEL[svc].replace(", empty", "")}</b>
     ${photoCard(`ba-${svc}-before`, "Before", "", true)}${photoCard(`ba-${svc}-after`, "After", "", true)}</div>`).join("");
 }
 
 document.addEventListener("change", async (e) => {
   const inp = e.target.closest("input[data-slot]");
-  if (!inp || !inp.files[0]) return;
-  const label = inp.closest("label");
-  label.firstChild.textContent = "Uploading…";
+  if (!inp?.files[0]) return;
+  inp.closest("label").firstChild.textContent = "Uploading…";
   try {
-    const blob = await shrink(inp.files[0]);
-    const res = await fetch(`/api/admin/photos/${inp.dataset.slot}`, { method: "PUT", headers: { authorization: "Bearer " + token, "content-type": "image/jpeg" }, body: blob });
+    const res = await fetch(`/api/admin/photos/${inp.dataset.slot}`, {
+      method: "PUT", headers: { authorization: "Bearer " + token, "content-type": "image/jpeg" }, body: await shrink(inp.files[0]),
+    });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Upload failed");
   } catch (err) {
     alert(err.message);
@@ -421,12 +420,13 @@ document.addEventListener("change", async (e) => {
   loadPhotos();
 });
 document.addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-del]");
+  const b = e.target.closest("[data-del-photo]");
   if (!b || !confirm("Remove this photo?")) return;
-  await api(`/api/admin/photos/${b.dataset.del}`, "DELETE");
+  await api(`/api/admin/photos/${b.dataset.delPhoto}`, "DELETE");
   loadPhotos();
 });
 
+// ---------- start ----------
 async function start() {
   $("#login").hidden = true;
   $("#app").hidden = false;
@@ -439,6 +439,6 @@ async function start() {
   renderTestForm();
   runTest();
   loadBookings();
-  loadPhotos().catch(() => {});
+  loadPhotos();
 }
 if (token) start().catch(logout);

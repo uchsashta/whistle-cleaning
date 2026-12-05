@@ -36,7 +36,7 @@ function render() {
   $("#extra").innerHTML = COUNTERS.extra.map(counter).join("");
   $("#chips").innerHTML = ["balcony", "storage", "pets"].map((k) =>
     `<button type="button" class="pill" data-chip="${k}" aria-pressed="${s[k]}">${s[k] ? "✓ " : "+ "}${esc(T("x." + k))}</button>`).join("");
-  const included = new Set((cfg?.includes?.[s.service] || []).map((x) => x.id));
+  const included = new Set(cfg?.included?.[s.service] || []);
   const addons = (cfg?.addons || []).filter((a) => !included.has(a.taskId));
   $("#addons-wrap").hidden = isMove() || !addons.length;
   $("#move-note").hidden = !isMove();

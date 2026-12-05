@@ -41,7 +41,7 @@ function applyText() {
   $$(".langs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
 }
 
-export function setLang(l) {
+function setLang(l) {
   lang = l === "en" ? "en" : "nl";
   try { localStorage.setItem("wc-lang", lang); } catch {}
   applyText();

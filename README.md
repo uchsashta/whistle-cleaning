@@ -23,7 +23,7 @@ record `cleaning` pointing to the workers.dev address that `wrangler deploy` pri
 ## After going live
 
 1. Open https://cleaning.whistlesolutions.nl/admin and log in with your password.
-2. **Settings**: check email, phone, WhatsApp, KvK, VAT number and address (they appear on the website).
+2. **Settings**: check email, phone, KvK, VAT number and address (they appear on the website).
 3. **Calculator**: hourly rates are excl. VAT (€25 to start); customers always see prices incl. 9% VAT.
 4. **Photos**: upload the home page photo (a cleaner at work) and before/after pairs per service.
 5. Press **Save changes** (photos save straight away).
@@ -51,10 +51,9 @@ npx wrangler dev        # http://localhost:8787 and http://localhost:8787/admin
 
 ## Files
 
-- `src/pages/` – page templates; run `python3 tools/build_pages.py` after editing them (adds header and footer into `public/`)
-- `public/` – the built website: `index.html`, `services.html`, `prices.html`, `book.html`, `privacy.html`, `admin/`, `css/`, `js/`, `img/`
+- `public/` – the website: `index.html`, `services.html`, `prices.html`, `book.html`, `privacy.html`, `admin/`, `css/`, `js/`, `img/`
 - `public/js/text.js` – all website text in Dutch and English
 - `public/js/estimate.js` – the calculation (same code in the browser Studio and on the server)
 - `src/index.js` – API: estimate, availability, bookings, admin
 - `src/defaults.js` – starting values for the calculator (copied from the task sheet)
-- `migrations/` – database tables (0001 is applied; the photos table from 0002 is created automatically on the first photo upload)
+- `migrations/0001_init.sql` – bookings and settings tables (already applied); the photos table is created automatically on the first photo upload
