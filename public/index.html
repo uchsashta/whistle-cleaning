@@ -20,17 +20,27 @@
         <a href="/prices" data-t="nav.prices"></a>
         <a href="/prices" data-t="nav.book"></a>
       </nav>
-      <div class="langs" role="group" aria-label="Taal / Language"><button type="button" data-lang="nl">NL</button><button type="button" data-lang="en">EN</button></div>
+      <button type="button" class="lang1" data-lang-toggle></button>
       <a href="/prices" class="btn b-gold hide-sm" style="min-height: 46px; padding: 0 20px; font-size: 15px" data-t="cta.total"></a>
+      <button type="button" class="menu-btn" aria-expanded="false" aria-controls="mnav" data-t-aria="nav.menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="mi-open" d="M4 7h16M4 12h16M4 17h16"/><path class="mi-close" d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
+    <nav class="mnav" id="mnav" aria-label="Menu" hidden>
+      <a href="/services" data-t="nav.services"></a>
+      <a href="/prices" data-t="nav.prices"></a>
+      <a href="/prices" data-t="nav.book"></a>
+      <a href="tel:" data-phone></a>
+    </nav>
   </header>
     <div class="wrap hero-body">
       <p class="kicker" data-t="home.kicker"></p>
       <h1 class="d1" data-t="home.h1"></h1>
+      <p class="hero-lede" data-t="home.lede"></p>
       <div class="row-btns">
         <a href="/prices" class="btn b-gold" data-t="cta.total"></a>
         <a href="tel:" class="btn b-line" data-phone data-t="cta.call"></a>
       </div>
+      <a href="tel:" class="m-call" data-phone data-t="cta.orCall"></a>
+      <p class="m-facts" id="m-facts" data-t="home.mfacts" data-v='{"rate":"€25"}'></p>
       <ul class="facts">
         <li><b class="y" id="rate">€25</b> <span data-t="home.perHour"></span></li>
         <li><b data-t="home.days"></b> 07:00–22:00</li>
@@ -63,9 +73,9 @@
           <a href="/services" class="lnk" data-t="home.compare"></a>
         </div>
         <div class="cards3">
-          <a href="/services#regular" class="svc"><div class="imgbox"><img data-photo="regular" alt=""></div><h3 class="d3" style="margin-top: 24px" data-t="svc.regular"></h3><p class="muted" style="margin: 8px 0 0" data-t="home.regP"></p></a>
-          <a href="/services#deep" class="svc"><div class="imgbox"><img data-photo="deep" alt=""></div><h3 class="d3" style="margin-top: 24px" data-t="svc.deep"></h3><p class="muted" style="margin: 8px 0 0" data-t="home.deepP"></p></a>
-          <a href="/services#move" class="svc"><div class="imgbox"><img data-photo="move" alt=""></div><h3 class="d3" style="margin-top: 24px" data-t="svc.move"></h3><p class="muted" style="margin: 8px 0 0" data-t="home.moveP"></p></a>
+          <a href="/services#regular" class="svc"><div class="imgbox"><img data-photo="regular" alt=""></div><h3 class="d3" style="margin-top: 24px" data-t="svc.regular"></h3><p class="muted" style="margin: 8px 0 0" data-t="home.regP"></p><svg class="svc-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F0F0F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+          <a href="/services#deep" class="svc"><div class="imgbox"><img data-photo="deep" alt=""></div><h3 class="d3" style="margin-top: 24px" data-t="svc.deep"></h3><p class="muted" style="margin: 8px 0 0" data-t="home.deepP"></p><svg class="svc-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F0F0F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+          <a href="/services#move" class="svc"><div class="imgbox"><img data-photo="move" alt=""></div><h3 class="d3" style="margin-top: 24px" data-t="svc.move"></h3><p class="muted" style="margin: 8px 0 0" data-t="home.moveP"></p><svg class="svc-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F0F0F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
         </div>
       </div>
     </section>
@@ -123,6 +133,7 @@
           <a href="/prices" class="btn b-gold" data-t="cta.total"></a>
           <a href="tel:" class="btn b-line" data-phone data-t="cta.call"></a>
         </div>
+        <a href="tel:" class="m-call" data-phone data-t="cta.orCall"></a>
       </div>
     </section>
   </main>
@@ -151,13 +162,18 @@
   </footer>
 
   <script type="module">
-    import { config, photo, $$, $ } from "/js/common.js";
+    import { config, photo, $$, $, T } from "/js/common.js";
     $$("[data-photo]").forEach((img) => (img.src = photo(img.dataset.photo)));
     config().then((cfg) => {
       if (!cfg) return;
       $$("[data-photo]").forEach((img) => (img.src = photo(img.dataset.photo, cfg)));
       $("#hero-img").src = photo("hero", cfg);
-      if (cfg.rate) $("#rate").textContent = "€" + String(cfg.rate).replace(".", ",");
+      if (cfg.rate) {
+        const rate = "€" + String(cfg.rate).replace(".", ",");
+        $("#rate").textContent = rate;
+        $("#m-facts").dataset.v = JSON.stringify({ rate });
+        $("#m-facts").textContent = T("home.mfacts", { rate });
+      }
     });
   </script>
 </body>

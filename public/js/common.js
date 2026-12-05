@@ -38,7 +38,8 @@ function applyText() {
   $$("[data-t]").forEach((el) => { el.textContent = T(el.dataset.t, el.dataset.v ? JSON.parse(el.dataset.v) : {}); });
   $$("[data-t-aria]").forEach((el) => el.setAttribute("aria-label", T(el.dataset.tAria)));
   if (document.body.dataset.title) document.title = T(document.body.dataset.title);
-  $$(".langs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  // the language button shows the other language
+  $$("[data-lang-toggle]").forEach((b) => { b.textContent = lang === "en" ? "NL" : "EN"; b.setAttribute("aria-label", T("lang.to")); });
 }
 
 function setLang(l) {
@@ -66,8 +67,13 @@ async function fillBusiness() {
 }
 
 document.addEventListener("click", (e) => {
-  const b = e.target.closest(".langs button");
-  if (b) setLang(b.dataset.lang);
+  if (e.target.closest("[data-lang-toggle]")) setLang(lang === "en" ? "nl" : "en");
+  const m = e.target.closest(".menu-btn");
+  if (m) {
+    const open = m.getAttribute("aria-expanded") !== "true";
+    m.setAttribute("aria-expanded", String(open));
+    $("#mnav").hidden = !open;
+  }
 });
 
 applyText();
