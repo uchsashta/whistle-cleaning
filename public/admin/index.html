@@ -45,13 +45,51 @@
     <main class="wrap spanel" data-panel="bookings">
       <div class="head">
         <h1>Bookings</h1>
-        <div class="filters">
-          <label class="field">From<input type="date" id="f-from"></label>
-          <label class="field">To<input type="date" id="f-to"></label>
-          <label class="check"><input type="checkbox" id="f-cancelled"><span>Show cancelled</span></label>
+        <div class="seg" role="group" aria-label="View" id="b-view">
+          <button type="button" data-view="week" aria-pressed="true">Week</button>
+          <button type="button" data-view="cal" aria-pressed="false">Month</button>
+          <button type="button" data-view="list" aria-pressed="false">List</button>
         </div>
       </div>
-      <div id="booking-list"></div>
+      <div class="filters" id="list-filters" style="margin: 8px 0 4px">
+        <label class="field" hidden>From<input type="date" id="f-from"></label>
+        <label class="field" hidden>To<input type="date" id="f-to"></label>
+        <label class="check"><input type="checkbox" id="f-cancelled"><span>Show cancelled</span></label>
+      </div>
+      <div id="booking-week">
+        <div class="calnav">
+          <button type="button" class="btn b-line-d small" id="wk-prev" aria-label="Previous">‹</button>
+          <h2 id="wk-title"></h2>
+          <button type="button" class="btn b-line-d small" id="wk-next" aria-label="Next">›</button>
+          <button type="button" class="btn b-line-d small" id="wk-today">Today</button>
+        </div>
+        <div class="gantt" id="wk-grid"></div>
+        <p class="hint" style="margin-top: 10px">Tap a bar to see the booking. Yellow: waiting for you to confirm · Black: confirmed · Grey: done · Striped: blocked time</p>
+        <h3 class="dayh" id="wk-dayh"></h3>
+        <div id="wk-detail"></div>
+      </div>
+      <div id="booking-list" hidden></div>
+      <div id="booking-cal" hidden>
+        <div class="calnav">
+          <button type="button" class="btn b-line-d small" id="cal-prev" aria-label="Previous month">‹</button>
+          <h2 id="cal-title"></h2>
+          <button type="button" class="btn b-line-d small" id="cal-next" aria-label="Next month">›</button>
+          <button type="button" class="btn b-line-d small" id="cal-today">Today</button>
+        </div>
+        <div class="calgrid" id="cal-grid"></div>
+        <h3 class="dayh" id="cal-dayh"></h3>
+        <div id="cal-day"></div>
+      </div>
+
+      <div class="card" style="margin-top: 28px">
+        <h2 class="h2" style="margin: 0">All bookings in your phone calendar</h2>
+        <p class="hint" style="margin: 0">Subscribe once and every new booking appears in your calendar by itself (it refreshes about every hour; Google Calendar can take up to a day). Keep this address private.</p>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <a class="btn b-gold small" id="feed-apple" href="#">Add to iPhone / Mac / Outlook</a>
+          <a class="btn b-line-d small" id="feed-google" href="#" target="_blank" rel="noopener">Add to Google Calendar</a>
+          <button type="button" class="btn b-line-d small" id="feed-copy">Copy address</button>
+        </div>
+      </div>
 
       <h2 class="h2">Add a booking or block time</h2>
       <form id="manual" class="card">

@@ -4,6 +4,7 @@ import { renderPage } from "./render.js";
 import { contentPage, sitemapXML } from "./layout.js";
 import { CONTENT } from "./content.js";
 import { routeForPath } from "../public/js/routes.js";
+import { calendar } from "../public/js/ics.js";
 import { estimate, rateFor, toMin, toHHMM, SERVICES } from "../public/js/estimate.js";
 
 const json = (data, status = 200) =>
@@ -232,6 +233,14 @@ async function api(request, env, url) {
   const body = method === "GET" || method === "DELETE" || isUpload ? {} : await request.json().catch(() => ({}));
 
   // public
+  // calendar feed with all bookings, for the owner's phone calendar (the secret address is shown in Studio)
+  const cal = path.match(/^\/api\/calendar\/([a-f0-9]{32})\.ics$/);
+  if (cal && method === "GET") {
+    if (cal[1] !== (await hmac(env, "calendar-feed")).slice(0, 32)) return bad("Not found", 404);
+    const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+    const { results } = await env.DB.prepare("SELECT * FROM bookings WHERE date >= ? AND status != 'cancelled' ORDER BY date, start_min").bind(since).all();
+    return new Response(calendar(results || []), { headers: { "content-type": "text/calendar; charset=utf-8", "cache-control": "no-store" } });
+  }
   if (path === "/api/hit" && method === "POST") {
     await countVisit(request, env, body).catch((e) => console.error(e));
     return new Response(null, { status: 204 });
@@ -303,6 +312,7 @@ async function api(request, env, url) {
       return json({ ok: true });
     }
     if (path === "/api/admin/config/defaults" && method === "GET") return json(DEFAULT_CONFIG);
+    if (path === "/api/admin/calendar-feed" && method === "GET") return json({ url: `${url.origin}/api/calendar/${(await hmac(env, "calendar-feed")).slice(0, 32)}.ics` });
     if (path === "/api/admin/visits" && method === "GET") return json(await visitStats(env, Math.min(Math.max(Number(url.searchParams.get("days")) || 30, 1), 365)));
 
     if (path === "/api/admin/photos" && method === "GET") return json({ slots: PHOTO_SLOTS, photos: await photoVersions(env) });

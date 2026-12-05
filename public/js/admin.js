@@ -1,5 +1,6 @@
 // Whistle Studio: bookings, calculator, photos and settings.
 import { estimate, UNITS, SERVICES, FREQUENCIES, toHHMM } from "./estimate.js";
+import { calendar, googleLink } from "./ics.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -323,6 +324,7 @@ function bookingCard(b) {
       ${b.inputs ? `<div class="bk-meta">${esc(describeInputs(JSON.parse(b.inputs)))}</div>` : ""}
       ${b.notes ? `<div class="bk-notes">${esc(b.notes)}</div>` : ""}
       ${reviewLink(b)}
+      ${b.status === "cancelled" ? "" : `<div class="addcal">Add to calendar: <a href="${googleLink(b)}" target="_blank" rel="noopener">Google</a><a href="#" data-ics="${b.id}">iPhone / Outlook (.ics)</a></div>`}
     </div>
     <div class="status">
       ${isBlock ? "" : STATUSES.map((s) => `<button type="button" data-status="${s}" data-id="${b.id}" aria-pressed="${s === b.status}">${s[0].toUpperCase() + s.slice(1)}</button>`).join("")}
@@ -331,17 +333,200 @@ function bookingCard(b) {
   </div>`;
 }
 
-async function loadBookings() {
-  const { bookings } = await api(`/api/admin/bookings?from=${$("#f-from").value}&to=${$("#f-to").value}`);
+let shown = []; // bookings currently on screen, for the .ics links
+let view = "week";
+let wkDay = today(); // selected day in the week view (on a phone, the only day shown)
+let wkSel = null; // selected booking id
+let calMonth = today().slice(0, 7); // "YYYY-MM"
+let calDay = today();
+
+function setPending(bookings) {
   const pending = bookings.filter((b) => b.status === "pending").length;
   $("#pending-count").hidden = !pending;
   $("#pending-count").textContent = pending;
+}
+const longDate = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+async function loadBookings() {
+  if (view === "cal") return loadCalendar();
+  if (view === "week") return loadWeek();
+  const { bookings } = await api(`/api/admin/bookings?from=${$("#f-from").value}&to=${$("#f-to").value}`);
+  setPending(bookings);
   const show = $("#f-cancelled").checked ? bookings : bookings.filter((b) => b.status !== "cancelled");
+  shown = show;
   if (!show.length) { $("#booking-list").innerHTML = `<p class="hint">No bookings in this period.</p>`; return; }
   const byDate = {};
   for (const b of show) (byDate[b.date] ||= []).push(b);
   $("#booking-list").innerHTML = Object.entries(byDate).map(([d, list]) =>
-    `<h3 class="dayh">${new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3>${list.map(bookingCard).join("")}`).join("");
+    `<h3 class="dayh">${longDate(d)}</h3>${list.map(bookingCard).join("")}`).join("");
+}
+
+// month grid, Monday first; click a day to see its bookings below
+async function loadCalendar() {
+  const first = calMonth + "-01";
+  const dow = (new Date(first + "T12:00:00Z").getUTCDay() + 6) % 7;
+  const start = addDays(first, -dow);
+  const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
+  const { bookings } = await api(`/api/admin/bookings?from=${days[0]}&to=${days[41]}`);
+  setPending(bookings);
+  const show = $("#f-cancelled").checked ? bookings : bookings.filter((b) => b.status !== "cancelled");
+  shown = show;
+  const byDate = {};
+  for (const b of show) (byDate[b.date] ||= []).push(b);
+  $("#cal-title").textContent = new Date(first + "T12:00:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const max = 3;
+  $("#cal-grid").innerHTML = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => `<div class="wd">${w}</div>`).join("") +
+    days.map((d) => {
+      const list = byDate[d] || [];
+      const cls = [d.slice(0, 7) !== calMonth && "out", d === today() && "today"].filter(Boolean).join(" ");
+      return `<button type="button" class="cday ${cls}" data-day="${d}" aria-pressed="${d === calDay}" aria-label="${longDate(d)}, ${list.length} bookings">
+        <span class="dn">${Number(d.slice(8))}</span>
+        ${list.slice(0, max).map((b) => `<span class="cev st-${b.status} ${b.kind === "block" ? "block" : ""}">${toHHMM(b.start_min)} ${esc(b.kind === "block" ? "Blocked" : b.name || "")}</span>`).join("")}
+        ${list.length > max ? `<span class="cmore">+${list.length - max} more</span>` : ""}
+      </button>`;
+    }).join("");
+  const list = byDate[calDay] || [];
+  $("#cal-dayh").textContent = longDate(calDay);
+  $("#cal-day").innerHTML = list.length ? list.map(bookingCard).join("") : `<p class="hint">No bookings on this day.</p>`;
+}
+
+// week timeline: a row per day, 07:00–22:30 across, each booking a bar as long as the job
+const T0 = 7 * 60, T1 = 22 * 60 + 30;
+const phone = () => matchMedia("(max-width: 700px)").matches;
+const mondayOf = (d) => addDays(d, -((new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7));
+async function loadWeek() {
+  const start = mondayOf(wkDay);
+  const days = phone() ? [wkDay] : Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const { bookings } = await api(`/api/admin/bookings?from=${days[0]}&to=${days[days.length - 1]}`);
+  setPending(bookings);
+  const show = $("#f-cancelled").checked ? bookings : bookings.filter((b) => b.status !== "cancelled");
+  shown = show;
+  const span = T1 - T0, pct = (m) => ((Math.min(Math.max(m, T0), T1) - T0) / span) * 100;
+  const fmt = (d, o) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", o);
+  $("#wk-title").textContent = phone() ? fmt(wkDay, { weekday: "long", day: "numeric", month: "short" })
+    : `${fmt(days[0], { day: "numeric", month: "short" })} – ${fmt(days[6], { day: "numeric", month: "short", year: "numeric" })}`;
+  const hours = [];
+  for (let h = 7; h <= 22; h++) hours.push(`<span class="ghour" style="left: ${pct(h * 60)}%">${String(h).padStart(2, "0")}</span>`);
+  const grid = `--hour: ${(60 / span) * 100}%; --off: 0`;
+  const nowMin = (() => { const [h, m] = new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/Amsterdam", hour12: false }).split(":").map(Number); return h * 60 + m; })();
+  const rows = days.map((d) => {
+    const list = show.filter((b) => b.date === d).sort((a, b) => a.start_min - b.start_min);
+    // overlapping bookings (several teams, or a block) go on separate lanes
+    const lanes = [];
+    const placed = list.map((b) => {
+      let lane = lanes.findIndex((end) => end <= b.start_min);
+      if (lane < 0) { lane = lanes.length; lanes.push(0); }
+      lanes[lane] = b.end_min;
+      return [b, lane];
+    });
+    const height = Math.max(1, lanes.length) * 42 + 10;
+    const bars = placed.map(([b, lane]) => {
+      const label = b.kind === "block" ? "Blocked" + (b.notes ? " · " + b.notes : "") : `${b.name || ""} · ${SVC_LABEL[b.service] || ""}`;
+      return `<button type="button" class="gbar st-${b.status} ${b.kind === "block" ? "block" : ""}" data-bar="${b.id}" aria-pressed="${String(b.id) === String(wkSel)}"
+        style="left: ${pct(b.start_min)}%; width: ${Math.max(pct(b.end_min) - pct(b.start_min), 1.5)}%; top: ${6 + lane * 42}px"
+        title="${toHHMM(b.start_min)}–${toHHMM(b.end_min)} ${esc(label)}">${toHHMM(b.start_min)} ${esc(label)}</button>`;
+    }).join("");
+    const now = d === today() && nowMin >= T0 && nowMin <= T1 ? `<span class="gnow" style="left: ${pct(nowMin)}%"></span>` : "";
+    return `<div class="grow"><button type="button" class="glabel ${d === today() ? "today" : ""}" data-wkday="${d}" aria-pressed="${d === wkDay}">
+      ${fmt(d, { weekday: "short", day: "numeric", month: "short" })}<small>${list.length ? list.length + (list.length === 1 ? " booking" : " bookings") : "Free"}</small></button>
+      <div class="gtrack" style="${grid}; min-height: ${height}px">${bars}${now}</div></div>`;
+  }).join("");
+  $("#wk-grid").innerHTML = phone() ? dayColumn(show.filter((b) => b.date === wkDay), nowMin)
+    : `<div class="grow ghead"><div class="glabel"></div><div class="gtrack">${hours.join("")}</div></div>${rows}`;
+  // details below: the chosen booking, else the chosen day
+  const sel = show.find((b) => String(b.id) === String(wkSel));
+  const dayList = show.filter((b) => b.date === wkDay);
+  $("#wk-dayh").textContent = longDate(sel ? sel.date : wkDay);
+  $("#wk-detail").innerHTML = sel ? bookingCard(sel) : dayList.length ? dayList.map(bookingCard).join("") : `<p class="hint">No bookings on this day.</p>`;
+}
+// on a phone: one day, hours going down, each booking a block as tall as the job
+function dayColumn(list, nowMin) {
+  const PX = 52; // pixels per hour
+  const y = (m) => ((Math.min(Math.max(m, T0), T1) - T0) / 60) * PX;
+  list = [...list].sort((a, b) => a.start_min - b.start_min);
+  const lanes = [];
+  const placed = list.map((b) => {
+    let lane = lanes.findIndex((end) => end <= b.start_min);
+    if (lane < 0) { lane = lanes.length; lanes.push(0); }
+    lanes[lane] = b.end_min;
+    return [b, lane];
+  });
+  const n = Math.max(1, lanes.length);
+  const lines = [];
+  for (let h = 7; h <= 22; h++) lines.push(`<div class="vh" style="top: ${y(h * 60)}px"><span>${String(h).padStart(2, "0")}:00</span></div>`);
+  const blocks = placed.map(([b, lane]) => {
+    const label = b.kind === "block" ? "Blocked" + (b.notes ? " · " + b.notes : "") : `${b.name || ""}`;
+    const sub = b.kind === "block" ? "" : `<small>${SVC_LABEL[b.service] || ""}</small>`;
+    return `<button type="button" class="gbar vbarb st-${b.status} ${b.kind === "block" ? "block" : ""}" data-bar="${b.id}" aria-pressed="${String(b.id) === String(wkSel)}"
+      style="top: ${y(b.start_min)}px; height: ${Math.max(y(b.end_min) - y(b.start_min) - 3, 22)}px; left: calc(52px + (100% - 56px) * ${lane / n}); width: calc((100% - 56px) / ${n} - 4px)">
+      <b>${toHHMM(b.start_min)}–${toHHMM(b.end_min)}</b> ${esc(label)}${sub}</button>`;
+  }).join("");
+  const now = wkDay === today() && nowMin >= T0 && nowMin <= T1 ? `<span class="vnow" style="top: ${y(nowMin)}px"></span>` : "";
+  return `<div class="vday" style="height: ${y(T1) + 8}px">${lines.join("")}${blocks}${now}</div>`;
+}
+
+const moveWeek = (n) => { wkDay = addDays(wkDay, phone() ? n : n * 7); wkSel = null; loadWeek(); };
+$("#wk-prev").addEventListener("click", () => moveWeek(-1));
+$("#wk-next").addEventListener("click", () => moveWeek(1));
+$("#wk-today").addEventListener("click", () => { wkDay = today(); wkSel = null; loadWeek(); });
+$("#wk-grid").addEventListener("click", (e) => {
+  const bar = e.target.closest("[data-bar]");
+  const day = e.target.closest("[data-wkday]");
+  if (bar) { wkSel = bar.dataset.bar; wkDay = shown.find((b) => String(b.id) === wkSel)?.date || wkDay; }
+  else if (day) { wkDay = day.dataset.wkday; wkSel = null; }
+  else return;
+  loadWeek().then(() => $("#wk-dayh").scrollIntoView({ behavior: "smooth", block: "start" }));
+});
+let wasPhone = phone();
+addEventListener("resize", () => { if (view === "week" && phone() !== wasPhone) { wasPhone = phone(); loadWeek(); } });
+
+$$("#b-view button").forEach((b) => b.addEventListener("click", () => {
+  view = b.dataset.view;
+  $$("#b-view button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  $("#booking-week").hidden = view !== "week";
+  $("#booking-list").hidden = view !== "list";
+  $("#booking-cal").hidden = view !== "cal";
+  $("#f-from").closest("label").hidden = $("#f-to").closest("label").hidden = view !== "list";
+  loadBookings();
+}));
+const moveMonth = (n) => {
+  const [y, m] = calMonth.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  calMonth = d.toISOString().slice(0, 7);
+  calDay = calMonth === today().slice(0, 7) ? today() : calMonth + "-01";
+  loadCalendar();
+};
+$("#cal-prev").addEventListener("click", () => moveMonth(-1));
+$("#cal-next").addEventListener("click", () => moveMonth(1));
+$("#cal-today").addEventListener("click", () => { calMonth = today().slice(0, 7); calDay = today(); loadCalendar(); });
+$("#cal-grid").addEventListener("click", (e) => {
+  const d = e.target.closest("[data-day]");
+  if (!d) return;
+  calDay = d.dataset.day;
+  if (calDay.slice(0, 7) !== calMonth) calMonth = calDay.slice(0, 7);
+  loadCalendar().then(() => $("#cal-dayh").scrollIntoView({ behavior: "smooth", block: "start" }));
+});
+
+// add one booking to a calendar app: download an .ics file
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-ics]");
+  if (!a) return;
+  e.preventDefault();
+  const b = shown.find((x) => String(x.id) === a.dataset.ics);
+  if (!b) return;
+  const url = URL.createObjectURL(new Blob([calendar([b], "Whistle booking")], { type: "text/calendar" }));
+  Object.assign(document.createElement("a"), { href: url, download: `whistle-${b.ref || b.id}.ics` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+// subscribe to all bookings
+async function loadFeed() {
+  const { url } = await api("/api/admin/calendar-feed");
+  $("#feed-apple").href = url.replace(/^https?:/, "webcal:");
+  $("#feed-google").href = "https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(url.replace(/^https?:/, "webcal:"));
+  $("#feed-copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(url); $("#feed-copy").textContent = "Copied"; } catch { prompt("Calendar address:", url); }
+  };
 }
 
 document.addEventListener("click", async (e) => {
@@ -494,5 +679,6 @@ async function start() {
   runTest();
   loadBookings();
   loadPhotos();
+  loadFeed();
 }
 if (token) start().catch(logout);
