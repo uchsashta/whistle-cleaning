@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prijzen – Whistle Cleaning</title>
+  <meta name="description" content="Bereken in een minuut de geschatte prijs van je schoonmaak, incl. btw.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/web.css">
+</head>
+<body data-title="calc.title">
+  <header class="hdr">
+    <div class="wrap hdr-in">
+      <a href="/" class="logo" aria-label="Whistle Cleaning Service home"><img src="/img/logo-dark.svg" alt="Whistle Cleaning Service" width="176" height="45"></a>
+      <nav class="nav" aria-label="Menu">
+        <a href="/services" data-t="nav.services"></a>
+        <a href="/prices" aria-current="page" data-t="nav.prices"></a>
+        <a href="tel:" data-phone class="hide-sm"></a>
+      </nav>
+      <div class="langs" role="group" aria-label="Taal / Language"><button type="button" data-lang="nl">NL</button><button type="button" data-lang="en">EN</button></div>
+    </div>
+  </header>
+  <main class="wrap narrow page">
+    <div id="form">
+      <p class="stepno" id="stepno"></p>
+      <div class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+      <section data-step="1">
+        <h1 style="margin-bottom: 8px" data-t="calc.q1"></h1>
+        <p style="margin: 0 0 24px; font-weight: 600"><span data-t="calc.notSure"></span> <a href="/services" class="lnk" data-t="calc.seeWhen"></a></p>
+        <div class="opts" id="services"></div>
+        <div id="freq-wrap">
+          <p style="margin: 28px 0 12px; font-weight: 600; font-size: 17px" data-t="calc.often"></p>
+          <div class="pills" id="freqs"></div>
+        </div>
+      </section>
+
+      <section data-step="2" hidden>
+        <h1 style="margin-bottom: 24px" data-t="calc.q2"></h1>
+        <button type="button" class="pill" id="studio" aria-pressed="false" style="margin-bottom: 16px" data-t="calc.studio"></button>
+        <div class="counters" id="home"></div>
+      </section>
+
+      <section data-step="3" hidden>
+        <h1 style="margin-bottom: 24px" data-t="calc.q3"></h1>
+        <div class="counters" id="extra" style="margin-bottom: 20px"></div>
+        <h2 style="font: 600 20px Inter, sans-serif; letter-spacing: 0; margin: 8px 0 12px" data-t="calc.has"></h2>
+        <div class="pills" id="chips" style="margin-bottom: 32px"></div>
+        <div id="addons-wrap">
+          <h2 style="font: 600 20px Inter, sans-serif; letter-spacing: 0; margin: 0 0 4px" data-t="calc.addX"></h2>
+          <p class="muted" style="margin: 0 0 14px; font-weight: 500" data-t="calc.opt"></p>
+          <div class="pills" id="addons"></div>
+        </div>
+        <p class="muted" id="move-note" style="font-weight: 600" data-t="calc.moveN" hidden></p>
+      </section>
+
+      <section data-step="4" hidden>
+        <h1 style="margin-bottom: 24px" data-t="calc.q4"></h1>
+        <div class="opts" id="conds"></div>
+      </section>
+
+      <p class="err" id="err" hidden style="margin-top: 20px" data-t="calc.error"></p>
+      <div class="navrow">
+        <button type="button" class="btn b-line-d" id="back" data-t="calc.back" hidden></button>
+        <button type="button" class="btn b-ink" id="next"></button>
+      </div>
+    </div>
+
+    <div id="result" hidden>
+      <section class="result">
+        <p class="cap" data-t="calc.est"></p>
+        <p class="big" id="r-total"></p>
+        <p style="margin: 10px 0 0; font-size: 17px; font-weight: 600" id="r-svc"></p>
+        <p class="note" data-t="calc.note"></p>
+      </section>
+      <div class="bd">
+        <dl>
+          <dt id="r-hours"></dt><dd id="r-excl"></dd>
+          <dt id="r-vatl"></dt><dd id="r-vat"></dd>
+          <dt class="tot" data-t="calc.total"></dt><dd class="tot" id="r-total2"></dd>
+        </dl>
+        <ul>
+          <li id="r-team"></li>
+          <li data-t="calc.equip"></li>
+        </ul>
+      </div>
+      <div class="row-btns" style="margin-top: 28px">
+        <a href="/book" class="btn b-ink" data-t="calc.book"></a>
+        <button type="button" class="btn b-line-d" id="restart" data-t="calc.change"></button>
+      </div>
+    </div>
+  </main>
+  <footer class="ftr">
+    <div class="wrap ftr-in">
+      <div>
+        <img src="/img/logo-light.svg" alt="Whistle Cleaning Service" width="176" height="45" style="height: 44px; width: auto">
+        <p class="dim" style="margin: 20px 0 0; max-width: 340px" data-t="foot.about"></p>
+      </div>
+      <div class="col">
+        <a href="/services" data-t="nav.services"></a>
+        <a href="/prices" data-t="nav.prices"></a>
+        <a href="/prices" data-t="nav.book"></a>
+      </div>
+      <div class="col">
+        <a href="tel:" data-phone></a>
+        <a href="mailto:" data-email hidden></a>
+        <span class="dim" data-address></span>
+      </div>
+    </div>
+    <div class="wrap ftr-base">
+      <span data-legal data-t="foot.legal"></span>
+      <a href="/privacy" data-t="foot.privacy"></a>
+    </div>
+  </footer>
+  <script type="module" src="/js/prices.js"></script>
+</body>
+</html>

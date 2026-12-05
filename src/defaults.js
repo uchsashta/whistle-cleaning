@@ -1291,12 +1291,13 @@ export const DEFAULT_CONFIG = {
    "unit": "floor50"
   }
  ],
- "params": {
+  "params": {
   "studioFactor": 0.7,
   "floorBaseM2": 50,
   "petFactor": 1.1,
   "teamEfficiency": 0.9,
   "roundToMinutes": 30,
+  "vatRate": 0.09,
   "condition": {
    "normal": 1,
    "dirty": 1.25,
@@ -1304,79 +1305,23 @@ export const DEFAULT_CONFIG = {
   }
  },
  "addons": [
-  {
-   "key": "oven",
-   "taskId": "K17",
-   "per": "kitchen",
-   "en": "Inside oven",
-   "nl": "Binnenkant oven"
-  },
-  {
-   "key": "fridge",
-   "taskId": "K18",
-   "per": "kitchen",
-   "en": "Inside fridge & freezer",
-   "nl": "Binnenkant koelkast & vriezer"
-  },
-  {
-   "key": "microwave",
-   "taskId": "K12",
-   "per": "kitchen",
-   "en": "Inside microwave",
-   "nl": "Binnenkant magnetron"
-  },
-  {
-   "key": "dishwasher",
-   "taskId": "K19",
-   "per": "kitchen",
-   "en": "Inside dishwasher",
-   "nl": "Binnenkant vaatwasser"
-  },
-  {
-   "key": "cabinets",
-   "taskId": "K16",
-   "per": "kitchen",
-   "en": "Inside kitchen cabinets & drawers",
-   "nl": "Binnenkant keukenkasten & lades"
-  },
-  {
-   "key": "wardrobes",
-   "taskId": "BR13",
-   "per": "bedroom",
-   "en": "Inside wardrobes & drawers",
-   "nl": "Binnenkant kledingkasten & lades"
-  }
+  { "key": "oven", "taskId": "K17", "per": "kitchen", "en": "Inside the oven", "nl": "Binnenkant oven" },
+  { "key": "fridge", "taskId": "K18", "per": "kitchen", "en": "Inside fridge & freezer", "nl": "Binnenkant koelkast en vriezer" },
+  { "key": "microwave", "taskId": "K12", "per": "kitchen", "en": "Inside the microwave", "nl": "Binnenkant magnetron" },
+  { "key": "dishwasher", "taskId": "K19", "per": "kitchen", "en": "Inside the dishwasher", "nl": "Binnenkant vaatwasser" },
+  { "key": "cabinets", "taskId": "K16", "per": "kitchen", "en": "Inside kitchen cupboards", "nl": "In keukenkastjes" },
+  { "key": "wardrobes", "taskId": "BR13", "per": "bedroom", "en": "Inside wardrobes", "nl": "In kledingkasten" }
  ],
  "services": {
-  "regular": {
-   "cleaners": 1,
-   "minHours": 2,
-   "rates": {
-    "oneoff": null,
-    "weekly": null,
-    "biweekly": null,
-    "fourweekly": null
-   }
-  },
-  "deep": {
-   "cleaners": 2,
-   "minHours": 3,
-   "rate": null
-  },
-  "move": {
-   "cleaners": 2,
-   "minHours": 3,
-   "rate": null
-  },
-  "move_furnished": {
-   "cleaners": 2,
-   "minHours": 3,
-   "rate": null
-  }
+  "regular": { "cleaners": 1, "minHours": 2, "rates": { "oneoff": 25, "weekly": 25, "biweekly": 25, "fourweekly": 25 } },
+  "deep": { "cleaners": 2, "minHours": 3, "rate": 25 },
+  "move": { "cleaners": 2, "minHours": 3, "rate": 25 },
+  "move_furnished": { "cleaners": 2, "minHours": 3, "rate": 25 }
  },
  "booking": {
   "open": "07:00",
   "close": "22:00",
+  "latestEnd": "22:30",
   "stepMinutes": 30,
   "leadHours": 24,
   "teams": 1,
@@ -1384,9 +1329,9 @@ export const DEFAULT_CONFIG = {
  },
  "business": {
   "email": "",
-  "phone": "",
-  "whatsapp": "",
-  "kvk": "",
-  "serviceArea": "Amsterdam, Amstelveen, Diemen"
+  "phone": "06 87 01 28 47",
+  "kvk": "94796882",
+  "vat": "NL005108893B73",
+  "address": "Pieter Calandlaan 554, 1060 TV Amsterdam"
  }
 };

@@ -1,6 +1,6 @@
 // Whistle Cleaning — Cloudflare Worker: serves the website (static assets) and the JSON API.
 import { DEFAULT_CONFIG } from "./defaults.js";
-import { estimate, normaliseInputs, toMin, toHHMM, SERVICES } from "../public/js/estimate.js";
+import { estimate, rateFor, toMin, toHHMM, SERVICES } from "../public/js/estimate.js";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -41,7 +41,8 @@ function validateConfig(c) {
   }
   if (!/^\d{2}:\d{2}$/.test(c.booking?.open || "") || !/^\d{2}:\d{2}$/.test(c.booking?.close || ""))
     return "Opening hours must look like 07:00";
-  if (toMin(c.booking.open) >= toMin(c.booking.close)) return "Closing time must be after opening time";
+  if (toMin(c.booking.open) >= toMin(c.booking.close)) return "Last start time must be after opening time";
+  if (c.booking.latestEnd && !/^\d{2}:\d{2}$/.test(c.booking.latestEnd)) return "Latest finish must look like 22:30";
   return null;
 }
 
@@ -63,7 +64,8 @@ async function dayBookings(env, date) {
 
 function freeSlots(cfg, date, duration, busy) {
   const b = cfg.booking;
-  const open = toMin(b.open), close = toMin(b.close);
+  // close = last possible start; latestEnd = every job must be finished by then (after splitting over cleaners)
+  const open = toMin(b.open), lastStart = toMin(b.close), latestEnd = toMin(b.latestEnd || b.close);
   const step = Math.max(15, Number(b.stepMinutes) || 30);
   const teams = Math.max(1, Number(b.teams) || 1);
   const now = amsterdamNow();
@@ -71,7 +73,7 @@ function freeSlots(cfg, date, duration, busy) {
   if (ahead < 0 || ahead > (Number(b.maxDaysAhead) || 90)) return [];
   const earliestAbs = now.minutes + (Number(b.leadHours) || 0) * 60; // minutes from today 00:00
   const slots = [];
-  for (let s = open; s + duration <= close; s += step) {
+  for (let s = open; s <= lastStart && s + duration <= latestEnd; s += step) {
     if (ahead * 1440 + s < earliestAbs) continue;
     const e = s + duration;
     // capacity: at every moment the number of overlapping jobs must stay below `teams`
@@ -85,27 +87,40 @@ function freeSlots(cfg, date, duration, busy) {
   return slots;
 }
 
+// Start times the job could fit in on an empty day (taken ones are shown crossed out).
+function allSlots(cfg, duration) {
+  const b = cfg.booking;
+  const lastStart = toMin(b.close), latestEnd = toMin(b.latestEnd || b.close);
+  const step = Math.max(15, Number(b.stepMinutes) || 30);
+  const out = [];
+  for (let s = toMin(b.open); s <= lastStart && s + duration <= latestEnd; s += step) out.push(toHHMM(s));
+  return out;
+}
+
 // ---------- public views ----------
-function publicConfig(cfg) {
-  const list = (svc) => cfg.tasks.filter((t) => t.in?.[svc]).map((t) => ({ id: t.id, area: t.area, en: t.en, nl: t.nl, unit: t.unit }));
+// Only what the public pages use.
+function publicConfig(cfg, photos) {
+  const b = cfg.business || {};
   return {
-    business: cfg.business,
-    booking: { open: cfg.booking.open, close: cfg.booking.close, leadHours: cfg.booking.leadHours, maxDaysAhead: cfg.booking.maxDaysAhead },
-    addons: (cfg.addons || []).map((a) => ({ key: a.key, en: a.en, nl: a.nl })),
-    includes: Object.fromEntries(SERVICES.map((s) => [s, list(s)])),
+    business: { phone: b.phone, email: b.email, kvk: b.kvk, vat: b.vat, address: b.address },
+    booking: { latestEnd: cfg.booking.latestEnd || cfg.booking.close, leadHours: cfg.booking.leadHours, maxDaysAhead: cfg.booking.maxDaysAhead },
+    rate: rateFor(cfg, "deep", "oneoff") ?? rateFor(cfg, "regular", "oneoff"),
+    addons: (cfg.addons || []).map((a) => ({ key: a.key, taskId: a.taskId, en: a.en, nl: a.nl })),
+    included: Object.fromEntries(SERVICES.map((s) => [s, cfg.tasks.filter((t) => t.in?.[s]).map((t) => t.id)])),
     minHours: Object.fromEntries(SERVICES.map((s) => [s, cfg.services?.[s]?.minHours ?? 0])),
+    photos,
   };
 }
 
 function customerEstimate(e) {
   return {
-    service: e.inputs.service,
-    frequency: e.inputs.frequency,
     workHours: Math.round((e.billableMinutes / 60) * 10) / 10,
     cleaners: e.cleaners,
     onSiteMinutes: e.onSiteMinutes,
+    priceExcl: e.priceExcl,
+    vat: e.vat,
+    vatRate: e.vatRate,
     price: e.price,
-    addonsApplied: e.addonsApplied,
   };
 }
 
@@ -125,6 +140,49 @@ async function isAdmin(request, env) {
   return diff === 0;
 }
 
+// ---------- estimate token: a booking is only accepted for an estimate the customer has seen ----------
+async function hmac(env, text) {
+  const secret = env.ESTIMATE_SECRET || env.ADMIN_PASSWORD || "whistle-cleaning";
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const tokenText = (e) => JSON.stringify([e.inputs, e.price, e.onSiteMinutes]);
+
+// ---------- photos (uploaded in Studio, stored in D1) ----------
+export const PHOTO_SLOTS = ["hero", "why", "regular", "deep", "move",
+  "ba-regular-before", "ba-regular-after", "ba-deep-before", "ba-deep-after", "ba-move-before", "ba-move-after"];
+async function photoVersions(env) {
+  try {
+    const { results } = await env.DB.prepare("SELECT slot, updated_at FROM photos").all();
+    return Object.fromEntries((results || []).map((r) => [r.slot, Date.parse(r.updated_at) || 1]));
+  } catch {
+    return {}; // table not created yet
+  }
+}
+
+// ---------- address lookup (PDOK Locatieserver, official Dutch address register) ----------
+async function lookupAddress(postcode, number, addition) {
+  const pc = String(postcode || "").replace(/\s/g, "").toUpperCase();
+  const nr = String(number || "").trim();
+  if (!/^[1-9][0-9]{3}[A-Z]{2}$/.test(pc) || !/^[0-9]{1,5}$/.test(nr)) return { found: false, invalid: true };
+  const q = `postcode:${pc} and huisnummer:${nr}`;
+  const u = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?fq=type:adres&rows=20&fl=straatnaam,woonplaatsnaam,huisnummer,huisletter,huisnummertoevoeging,postcode&q=" + encodeURIComponent(q);
+  let docs = [];
+  try {
+    const res = await fetch(u, { cf: { cacheTtl: 86400, cacheEverything: true } });
+    if (!res.ok) return { found: false, error: true };
+    docs = (await res.json())?.response?.docs || [];
+  } catch {
+    return { found: false, error: true }; // lookup service unreachable: customer types the address
+  }
+  if (!docs.length) return { found: false };
+  const add = String(addition || "").trim().toUpperCase().replace(/^-/, "");
+  const suffix = (d) => ((d.huisletter || "") + (d.huisnummertoevoeging ? (d.huisletter ? "-" : "") + d.huisnummertoevoeging : "")).toUpperCase();
+  const d = docs.find((x) => suffix(x).replace(/-/g, "") === add.replace(/-/g, "")) || docs[0];
+  return { found: true, street: d.straatnaam, city: d.woonplaatsnaam, postcode: pc.slice(0, 4) + " " + pc.slice(4), number: nr, addition: add || suffix(d) || "" };
+}
+
 const clean = (v, max = 300) => (v === undefined || v === null ? null : String(v).trim().slice(0, max) || null);
 const newRef = () => "WC-" + crypto.randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase();
 
@@ -132,14 +190,21 @@ const newRef = () => "WC-" + crypto.randomUUID().replace(/-/g, "").slice(0, 6).t
 async function api(request, env, url) {
   const path = url.pathname.replace(/\/+$/, "");
   const method = request.method;
-  const body = method === "GET" || method === "DELETE" ? null : await request.json().catch(() => ({}));
+  const isUpload = path.startsWith("/api/admin/photos/");
+  const body = method === "GET" || method === "DELETE" || isUpload ? {} : await request.json().catch(() => ({}));
 
   // public
-  if (path === "/api/public-config" && method === "GET") return json(publicConfig(await getConfig(env)));
+  if (path === "/api/public-config" && method === "GET") return json(publicConfig(await getConfig(env), await photoVersions(env)));
+
+  if (path === "/api/address" && method === "GET") {
+    const p = url.searchParams;
+    return json(await lookupAddress(p.get("postcode"), p.get("number"), p.get("addition")));
+  }
 
   if (path === "/api/estimate" && method === "POST") {
     const cfg = await getConfig(env);
-    return json(customerEstimate(estimate(cfg, body.inputs || {})));
+    const e = estimate(cfg, body.inputs || {});
+    return json({ ...customerEstimate(e), token: await hmac(env, tokenText(e)) });
   }
 
   if (path === "/api/availability" && method === "POST") {
@@ -147,7 +212,7 @@ async function api(request, env, url) {
     const cfg = await getConfig(env);
     const e = estimate(cfg, body.inputs || {});
     const slots = freeSlots(cfg, body.date, e.onSiteMinutes, await dayBookings(env, body.date));
-    return json({ date: body.date, onSiteMinutes: e.onSiteMinutes, slots });
+    return json({ slots, all: allSlots(cfg, e.onSiteMinutes) });
   }
 
   if (path === "/api/bookings" && method === "POST") {
@@ -161,6 +226,9 @@ async function api(request, env, url) {
     if (!isDate(body.date) || !/^\d{2}:\d{2}$/.test(body.time || "")) return bad("Invalid date or time");
     const cfg = await getConfig(env);
     const e = estimate(cfg, body.inputs || {});
+    // No booking without the estimate the customer was shown (prices may have changed since).
+    if (!body.token || body.token !== (await hmac(env, tokenText(e))))
+      return bad("Please see your estimate again before booking.", 428);
     const start = toMin(body.time);
     const slots = freeSlots(cfg, body.date, e.onSiteMinutes, await dayBookings(env, body.date));
     if (!slots.includes(body.time)) return bad("This time is no longer available. Please pick another.", 409);
@@ -174,7 +242,7 @@ async function api(request, env, url) {
       e.price === null ? null : e.price * 100, name, email, phone, address, postcode, clean(c.notes, 1000),
       body.lang === "nl" ? "nl" : "en"
     ).run();
-    return json({ ok: true, ref, date: body.date, time: body.time, estimate: customerEstimate(e) });
+    return json({ ok: true, ref });
   }
 
   // admin
@@ -193,6 +261,25 @@ async function api(request, env, url) {
       return json({ ok: true });
     }
     if (path === "/api/admin/config/defaults" && method === "GET") return json(DEFAULT_CONFIG);
+
+    if (path === "/api/admin/photos" && method === "GET") return json({ slots: PHOTO_SLOTS, photos: await photoVersions(env) });
+    const ph = path.match(/^\/api\/admin\/photos\/([a-z-]+)$/);
+    if (ph && PHOTO_SLOTS.includes(ph[1]) && method === "PUT") {
+      const type = request.headers.get("content-type") || "";
+      if (!/^image\/(jpeg|png|webp)$/.test(type)) return bad("Upload a JPG, PNG or WebP image");
+      const buf = await request.arrayBuffer();
+      if (buf.byteLength > 1800000) return bad("Image is too large (max 1.8 MB after resizing)");
+      // the photos table is created on the first upload
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS photos (slot TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, updated_at TEXT NOT NULL)").run();
+      await env.DB.prepare("INSERT INTO photos (slot, mime, data, updated_at) VALUES (?,?,?,?) ON CONFLICT(slot) DO UPDATE SET mime = excluded.mime, data = excluded.data, updated_at = excluded.updated_at")
+        .bind(ph[1], type, buf, new Date().toISOString()).run();
+      return json({ ok: true });
+    }
+    if (ph && PHOTO_SLOTS.includes(ph[1]) && method === "DELETE") {
+      if (!Object.keys(await photoVersions(env)).length) return json({ ok: true });
+      await env.DB.prepare("DELETE FROM photos WHERE slot = ?").bind(ph[1]).run();
+      return json({ ok: true });
+    }
 
     if (path === "/api/admin/bookings" && method === "GET") {
       const from = url.searchParams.get("from") || amsterdamNow().date;
@@ -216,7 +303,7 @@ async function api(request, env, url) {
         `INSERT INTO bookings (id, ref, created_at, date, start_min, end_min, kind, status, service, price_cents, name, email, phone, address, postcode, notes, lang)
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
       ).bind(
-        id, ref, new Date().toISOString(), body.date, s, e, kind, kind === "block" ? "confirmed" : "confirmed",
+        id, ref, new Date().toISOString(), body.date, s, e, kind, "confirmed",
         service, Number.isFinite(Number(body.price)) && body.price !== "" && body.price !== null ? Math.round(Number(body.price) * 100) : null,
         clean(body.name, 120), clean(body.email, 160), clean(body.phone, 40), clean(body.address, 200),
         clean(body.postcode, 12), clean(body.notes, 1000), "en"
@@ -252,6 +339,17 @@ export default {
         console.error(err);
         return bad("Something went wrong. Please try again.", 500);
       }
+    }
+    const pm = url.pathname.match(/^\/photo\/([a-z-]+)$/);
+    if (pm && PHOTO_SLOTS.includes(pm[1])) {
+      try {
+        const row = await env.DB.prepare("SELECT mime, data FROM photos WHERE slot = ?").bind(pm[1]).first();
+        if (row) return new Response(row.data instanceof ArrayBuffer ? row.data : new Uint8Array(row.data), { headers: { "content-type": row.mime, "cache-control": "public, max-age=86400" } });
+      } catch {}
+      // fall back to the built-in photo, if any
+      const def = await env.ASSETS.fetch(new Request(new URL(`/img/${pm[1]}.jpg`, url)));
+      if (def.ok) return def;
+      return new Response("Not found", { status: 404 });
     }
     return env.ASSETS.fetch(request);
   },

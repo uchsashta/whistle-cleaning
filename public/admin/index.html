@@ -4,132 +4,140 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Whistle Cleaning – Studio</title>
+  <title>Whistle Studio</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/web.css">
   <link rel="stylesheet" href="/css/admin.css">
 </head>
-<body class="admin">
+<body class="studio">
   <section id="login" class="login">
-    <form id="login-form" class="est">
-      <h2>Whistle Studio</h2>
-      <label class="field"><span>Admin password</span><input type="password" name="pw" autocomplete="current-password" required></label>
-      <p class="error" id="login-error" hidden>Wrong password.</p>
-      <button class="btn" type="submit">Log in</button>
+    <form id="login-form" class="card">
+      <img src="/img/logo-dark.svg" alt="Whistle Cleaning Service" width="176" height="45">
+      <h1 class="d3">Studio</h1>
+      <label class="field"><span>Password</span><input type="password" name="pw" autocomplete="current-password" required></label>
+      <p class="err" id="login-error" hidden>Wrong password.</p>
+      <button class="btn b-ink" type="submit">Log in</button>
     </form>
   </section>
 
   <div id="app" hidden>
-    <header class="top">
-      <div class="wrap top-in">
-        <span class="logo">Whistle <b>Studio</b></span>
-        <nav class="tabs" role="tablist">
-          <button class="tab on" data-tab="bookings">Bookings</button>
-          <button class="tab" data-tab="calc">Calculator</button>
-          <button class="tab" data-tab="settings">Settings</button>
+    <header class="hdr">
+      <div class="wrap hdr-in">
+        <a href="/" class="logo" target="_blank" aria-label="Open the website"><img src="/img/logo-dark.svg" alt="Whistle Cleaning Service" width="176" height="45"></a>
+        <nav class="stabs" role="tablist" aria-label="Studio">
+          <button type="button" role="tab" data-tab="bookings" aria-selected="true">Bookings <span class="count" id="pending-count" hidden></span></button>
+          <button type="button" role="tab" data-tab="calc" aria-selected="false">Calculator</button>
+          <button type="button" role="tab" data-tab="photos" aria-selected="false">Photos</button>
+          <button type="button" role="tab" data-tab="settings" aria-selected="false">Settings</button>
         </nav>
-        <div class="top-actions">
-          <span id="dirty" class="dirty" hidden>Unsaved changes</span>
-          <button class="btn btn-small" id="save" hidden>Save changes</button>
-          <button class="lang" id="logout">Log out</button>
+        <div class="actions">
+          <button type="button" class="btn b-gold small" id="save" hidden>Save changes</button>
+          <button type="button" class="btn b-line-d small" id="logout">Log out</button>
         </div>
       </div>
     </header>
 
     <!-- BOOKINGS -->
-    <main class="wrap panel" data-panel="bookings">
-      <div class="row-head">
-        <h2>Bookings</h2>
-        <div class="inline">
-          <label class="num">From <input type="date" id="f-from"></label>
-          <label class="num">To <input type="date" id="f-to"></label>
-          <label class="check"><input type="checkbox" id="f-cancelled"> Show cancelled</label>
+    <main class="wrap spanel" data-panel="bookings">
+      <div class="head">
+        <h1>Bookings</h1>
+        <div class="filters">
+          <label class="field">From<input type="date" id="f-from"></label>
+          <label class="field">To<input type="date" id="f-to"></label>
+          <label class="check"><input type="checkbox" id="f-cancelled"><span>Show cancelled</span></label>
         </div>
       </div>
       <div id="booking-list"></div>
 
-      <h3 class="mt">Add a booking or block time</h3>
-      <form id="manual" class="est compact">
-        <div class="choice small">
-          <label class="check"><input type="radio" name="kind" value="manual" checked> Booking (phone, WhatsApp, repeat customer)</label>
-          <label class="check"><input type="radio" name="kind" value="block"> Block time (day off, travel, private)</label>
+      <h2 class="h2">Add a booking or block time</h2>
+      <form id="manual" class="card">
+        <div class="seg" role="group" aria-label="Type">
+          <button type="button" data-kind="manual" aria-pressed="true">Booking (phone, WhatsApp)</button>
+          <button type="button" data-kind="block" aria-pressed="false">Block time (day off)</button>
         </div>
-        <div class="grid">
-          <label class="num">Date<input type="date" name="date" required></label>
-          <label class="num">Start<input type="time" name="start" step="900" required></label>
-          <label class="num">End<input type="time" name="end" step="900" required></label>
+        <div class="grid3">
+          <label class="field">Date<input type="date" name="date" required></label>
+          <label class="field">Start<input type="time" name="start" step="900" required></label>
+          <label class="field">End<input type="time" name="end" step="900" required></label>
         </div>
-        <div class="grid booking-only">
-          <label class="num">Service
-            <select name="service"><option value="">—</option><option value="regular">Regular</option><option value="deep">Deep</option><option value="move">Move-out (empty)</option><option value="move_furnished">Move-out (furnished)</option></select>
+        <div class="grid3" id="booking-fields">
+          <label class="field">Service
+            <select name="service"><option value="">—</option><option value="regular">Regular Cleaning</option><option value="deep">Deep Detailed Cleaning</option><option value="move">Move-in/out, empty</option><option value="move_furnished">Move-in/out, furnished</option></select>
           </label>
-          <label class="num">Name<input name="name"></label>
-          <label class="num">Phone<input name="phone"></label>
-          <label class="num">Email<input name="email" type="email"></label>
-          <label class="num">Address<input name="address"></label>
-          <label class="num">Postcode<input name="postcode"></label>
-          <label class="num">Price (€, incl. VAT)<input name="price" type="number" step="1" min="0"></label>
+          <label class="field">Name<input name="name"></label>
+          <label class="field">Phone<input name="phone" type="tel"></label>
+          <label class="field">Email<input name="email" type="email"></label>
+          <label class="field">Address<input name="address"></label>
+          <label class="field">Price (€ incl. VAT)<input name="price" type="number" step="0.01" min="0"></label>
         </div>
-        <label class="field wide">Notes<textarea name="notes" rows="2"></textarea></label>
-        <p class="error" id="manual-error" hidden></p>
-        <button class="btn" type="submit">Add to calendar</button>
+        <label class="field">Notes<textarea name="notes" rows="2"></textarea></label>
+        <p class="err" id="manual-error" hidden></p>
+        <button class="btn b-ink" type="submit">Add to calendar</button>
       </form>
     </main>
 
-    <!-- CALCULATOR STUDIO -->
-    <main class="wrap panel studio" data-panel="calc" hidden>
-      <div class="studio-grid">
-        <div class="studio-edit">
-          <h2>Calculator</h2>
-          <p class="hint">Every value here drives the estimate customers see. Changes show in the test panel right away; customers only see them after you press <b>Save changes</b>.</p>
+    <!-- CALCULATOR -->
+    <main class="wrap spanel" data-panel="calc" hidden>
+      <div class="calc">
+        <div>
+          <h1>Calculator</h1>
+          <p class="hint">Every value here drives the estimate customers see. The test panel updates right away; customers see changes after <b>Save changes</b>.</p>
 
-          <h3 class="mt">Hourly rates (€ incl. VAT)</h3>
-          <p class="hint">Leave a rate empty to show “price by email” to customers for that service.</p>
-          <div class="grid" id="rates"></div>
+          <h2 class="h2">Hourly rates (€ excl. VAT)</h2>
+          <p class="hint">Customers see prices incl. VAT. Leave a rate empty to show “price on request”.</p>
+          <div class="grid3" id="rates"></div>
 
-          <h3 class="mt">Per service</h3>
-          <table class="tbl" id="svc-table"></table>
+          <h2 class="h2">Per service</h2>
+          <div class="tbl-wrap"><table class="tbl" id="svc-table"></table></div>
 
-          <h3 class="mt">Factors</h3>
-          <div class="grid" id="params"></div>
+          <h2 class="h2">Factors</h2>
+          <div class="grid3" id="params"></div>
 
-          <h3 class="mt">Add-ons (clean inside)</h3>
-          <p class="hint">An add-on adds the minutes of its task, multiplied by kitchens or bedrooms, only when the chosen service doesn't already include that task.</p>
-          <table class="tbl" id="addon-table"></table>
-          <button class="btn btn-ghost btn-small" id="add-addon" type="button">+ Add add-on</button>
+          <h2 class="h2">Add-ons (clean inside)</h2>
+          <p class="hint">An add-on adds the minutes of its task, times kitchens or bedrooms, only when the chosen service doesn't already include that task.</p>
+          <div class="tbl-wrap"><table class="tbl" id="addon-table"></table></div>
+          <button type="button" class="btn b-line-d small" id="add-addon">+ Add add-on</button>
 
-          <h3 class="mt">Tasks</h3>
-          <p class="hint">Minutes are for one cleaner, per unit. Tick the services that include the task. Names in English and Dutch are shown on the website.</p>
-          <div class="inline mb">
-            <input type="search" id="task-filter" placeholder="Filter tasks…">
-            <button class="btn btn-ghost btn-small" id="add-task" type="button">+ Add task</button>
-            <button class="btn btn-ghost btn-small" id="reset" type="button">Load default values</button>
+          <h2 class="h2">Tasks</h2>
+          <p class="hint">Minutes for one cleaner, per unit. Tick the services that include the task.</p>
+          <div class="filters" style="margin-bottom: 12px">
+            <label class="field" style="flex: 1 1 220px">Filter<input type="search" id="task-filter" placeholder="Kitchen, K8, oven…"></label>
+            <button type="button" class="btn b-line-d small" id="add-task">+ Add task</button>
+            <button type="button" class="btn b-line-d small" id="reset">Load default values</button>
           </div>
           <div class="tbl-wrap"><table class="tbl tasks" id="task-table"></table></div>
         </div>
-
-        <aside class="studio-test">
-          <div class="sticky">
-            <h3>Test the estimate (live)</h3>
-            <form id="test" class="test-form"></form>
-            <div id="test-out" class="test-out"></div>
-          </div>
+        <aside class="test">
+          <h2 class="h2" style="margin-top: 0">Test the estimate</h2>
+          <form id="test" class="grid2"></form>
+          <div id="test-out"></div>
         </aside>
       </div>
     </main>
 
+    <!-- PHOTOS -->
+    <main class="wrap spanel" data-panel="photos" hidden>
+      <h1>Photos</h1>
+      <p class="hint">Photos change on the website straight away. Big photos are made smaller automatically. Landscape works best.</p>
+      <h2 class="h2">Website photos</h2>
+      <div class="photos" id="photos-site"></div>
+      <h2 class="h2">Before and after (Services page)</h2>
+      <p class="hint">Take both photos from the same spot so the slider lines up. A service shows the slider only when it has both.</p>
+      <div id="photos-ba"></div>
+    </main>
+
     <!-- SETTINGS -->
-    <main class="wrap panel" data-panel="settings" hidden>
-      <h2>Settings</h2>
-      <h3 class="mt">Booking hours</h3>
-      <div class="grid" id="booking-settings"></div>
-      <h3 class="mt">Business details (shown on the website)</h3>
-      <div class="grid two" id="business-settings"></div>
-      <h3 class="mt">Backup</h3>
-      <p class="hint">Download the full calculator and settings as a file, or restore one.</p>
-      <div class="inline">
-        <button class="btn btn-ghost btn-small" id="export" type="button">Download settings</button>
-        <label class="btn btn-ghost btn-small">Restore from file<input type="file" id="import" accept="application/json" hidden></label>
+    <main class="wrap spanel" data-panel="settings" hidden>
+      <h1>Settings</h1>
+      <h2 class="h2">Booking hours</h2>
+      <div class="grid3" id="booking-settings"></div>
+      <h2 class="h2">Business details (website footer)</h2>
+      <div class="grid3" id="business-settings"></div>
+      <h2 class="h2">Backup</h2>
+      <p class="hint">Download the calculator and settings as a file, or restore one.</p>
+      <div class="filters">
+        <button type="button" class="btn b-line-d small" id="export">Download settings</button>
+        <label class="btn b-line-d small">Restore from file<input type="file" id="import" accept="application/json" hidden></label>
       </div>
     </main>
   </div>

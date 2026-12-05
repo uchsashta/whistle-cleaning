@@ -1,26 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="nl">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy – Whistle Cleaning</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/css/site.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/css/web.css">
 </head>
 <body>
-  <header class="top"><div class="wrap top-in"><a href="/" class="logo"><span>Whistle <b>Cleaning</b></span></a></div></header>
-  <main class="section"><div class="wrap narrow">
-    <h1>Privacy statement</h1>
-    <p><b>Whistle Cleaning is a service of Whistle Solutions</b>, registered with the Dutch Chamber of Commerce (KvK).</p>
-    <h3>What we collect</h3>
-    <p>When you request a booking we store your name, email, phone number, address, postcode, the details of your home that you entered, your chosen date and time, and any notes.</p>
-    <h3>Why</h3>
-    <p>Only to plan and carry out the cleaning, contact you about it, and send the invoice. We do not sell your data or use it for advertising.</p>
-    <h3>How long</h3>
-    <p>We keep booking details as long as needed for the service and for 7 years for invoices, as Dutch tax law requires.</p>
-    <h3>Where</h3>
-    <p>Bookings are stored in a database hosted by Cloudflare in Western Europe. The website does not use tracking cookies.</p>
-    <h3>Your rights</h3>
-    <p>You can ask to see, correct or delete your data at any time by contacting us (details on the home page).</p>
-    <hr>
+  <header class="hdr">
+    <div class="wrap hdr-in">
+      <a href="/" class="logo" aria-label="Whistle Cleaning Service home"><img src="/img/logo-dark.svg" alt="Whistle Cleaning Service" width="176" height="45"></a>
+      <nav class="nav" aria-label="Menu">
+        <a href="/services" data-t="nav.services"></a>
+        <a href="/prices" data-t="nav.prices"></a>
+        <a href="tel:" data-phone class="hide-sm"></a>
+      </nav>
+      <div class="langs" role="group" aria-label="Taal / Language"><button type="button" data-lang="nl">NL</button><button type="button" data-lang="en">EN</button></div>
+    </div>
+  </header>
+  <main class="wrap narrow page prose">
     <h1>Privacyverklaring</h1>
     <p><b>Whistle Cleaning is een dienst van Whistle Solutions</b>, ingeschreven bij de Kamer van Koophandel (KvK).</p>
     <h3>Welke gegevens</h3>
@@ -32,7 +29,43 @@
     <h3>Waar</h3>
     <p>Boekingen worden opgeslagen in een database van Cloudflare in West-Europa. De website gebruikt geen trackingcookies.</p>
     <h3>Je rechten</h3>
-    <p>Je kunt altijd vragen om je gegevens in te zien, te corrigeren of te verwijderen door contact met ons op te nemen (gegevens op de homepage).</p>
-  </div></main>
+    <p>Je kunt altijd vragen om je gegevens in te zien, te corrigeren of te verwijderen door contact met ons op te nemen (gegevens onderaan deze pagina).</p>
+    <hr style="margin: 48px 0; border: 0; border-top: 1px solid var(--line)">
+    <h1>Privacy statement</h1>
+    <p><b>Whistle Cleaning is a service of Whistle Solutions</b>, registered with the Dutch Chamber of Commerce (KvK).</p>
+    <h3>What we collect</h3>
+    <p>When you request a booking we store your name, email, phone number, address, postcode, the details of your home that you entered, your chosen date and time, and any notes.</p>
+    <h3>Why</h3>
+    <p>Only to plan and carry out the cleaning, contact you about it, and send the invoice. We do not sell your data or use it for advertising.</p>
+    <h3>How long</h3>
+    <p>We keep booking details as long as needed for the service and for 7 years for invoices, as Dutch tax law requires.</p>
+    <h3>Where</h3>
+    <p>Bookings are stored in a database hosted by Cloudflare in Western Europe. The website does not use tracking cookies.</p>
+    <h3>Your rights</h3>
+    <p>You can ask to see, correct or delete your data at any time by contacting us (details at the bottom of this page).</p>
+  </main>
+  <footer class="ftr">
+    <div class="wrap ftr-in">
+      <div>
+        <img src="/img/logo-light.svg" alt="Whistle Cleaning Service" width="176" height="45" style="height: 44px; width: auto">
+        <p class="dim" style="margin: 20px 0 0; max-width: 340px" data-t="foot.about"></p>
+      </div>
+      <div class="col">
+        <a href="/services" data-t="nav.services"></a>
+        <a href="/prices" data-t="nav.prices"></a>
+        <a href="/prices" data-t="nav.book"></a>
+      </div>
+      <div class="col">
+        <a href="tel:" data-phone></a>
+        <a href="mailto:" data-email hidden></a>
+        <span class="dim" data-address></span>
+      </div>
+    </div>
+    <div class="wrap ftr-base">
+      <span data-legal data-t="foot.legal"></span>
+      <a href="/privacy" data-t="foot.privacy"></a>
+    </div>
+  </footer>
+  <script type="module" src="/js/common.js"></script>
 </body>
 </html>
