@@ -42,7 +42,7 @@ function structuredData(business, rate, lang) {
       : "Professionele schoonmaak aan huis in Amsterdam: reguliere schoonmaak, dieptereiniging en verhuisschoonmaak.",
     url: BASE + "/",
     image: BASE + "/img/hero.jpg",
-    logo: BASE + "/img/logo-dark.svg",
+    logo: BASE + "/icon-512.png",
     priceRange: rate ? (lang === "en" ? `From €${rate} per hour` : `Vanaf €${rate} per uur`) : "€€",
     areaServed: ["Amsterdam", "Amstelveen", "Diemen"].map((name) => ({ "@type": "City", name })),
     openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "07:00", closes: "22:00" }],
