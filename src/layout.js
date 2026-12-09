@@ -6,6 +6,7 @@ import { estimate, rateFor } from "../public/js/estimate.js";
 import { CONTENT, EX } from "./content.js";
 
 export const BASE = "https://cleaning.whistlesolutions.nl";
+export const OG_VERSION = "2"; // raise after remaking public/og, so apps fetch the new preview images
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export function tx(key, lang, vars = {}) {
   let s = TEXT[key]?.[lang === "en" ? 1 : 0] ?? "";
@@ -205,14 +206,14 @@ export function contentPage(id, lang, { cfg, business = {}, photos = {} }) {
   <meta property="og:title" content="${esc(x.title)}">
   <meta property="og:description" content="${esc(plain(x.desc, ctx))}">
   <meta property="og:url" content="${canonical}">
-  <meta property="og:image" content="${BASE}/og/${id}-${lang}.jpg">
+  <meta property="og:image" content="${BASE}/og/${id}-${lang}.jpg?v=${OG_VERSION}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${esc(x.h1)} · Whistle Cleaning Service">
   <meta property="og:locale" content="${lang === "en" ? "en_GB" : "nl_NL"}">
   <meta property="og:locale:alternate" content="${lang === "en" ? "nl_NL" : "en_GB"}">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="${BASE}/og/${id}-${lang}.jpg">
+  <meta name="twitter:image" content="${BASE}/og/${id}-${lang}.jpg?v=${OG_VERSION}">
   <meta name="theme-color" content="#0F0F0F">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">

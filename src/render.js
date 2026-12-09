@@ -3,7 +3,7 @@
 // the language button is then a link to the same page in the other language.
 import { SVC, ADDONS } from "../public/js/services-data.js";
 import { localize } from "../public/js/routes.js";
-import { BASE, esc, tx, footerHTML } from "./layout.js";
+import { BASE, OG_VERSION, esc, tx, footerHTML } from "./layout.js";
 
 const telHref = (phone) => {
   const d = String(phone || "").replace(/\s/g, "");
@@ -64,7 +64,7 @@ export function renderPage(res, { business = {}, photos = {}, rate, minHours = {
   const set = (html) => ({ element: (el) => el.setInnerContent(html, { html: true }) });
   const meta = route?.meta; // the static pages: home, services, prices, book
   const head = [structuredData(business, rate, lang)];
-  if (meta) head.push(`<meta name="twitter:image" content="${BASE}/og/${route.id}-${lang}.jpg">`, `<meta property="og:image:alt" content="${esc(tx(meta + ".title", lang))}">`);
+  if (meta) head.push(`<meta name="twitter:image" content="${BASE}/og/${route.id}-${lang}.jpg?v=${OG_VERSION}">`, `<meta property="og:image:alt" content="${esc(tx(meta + ".title", lang))}">`);
   if (route) {
     head.push(`<link rel="alternate" hreflang="nl" href="${BASE}${route.nl}">`, `<link rel="alternate" hreflang="en" href="${BASE}${route.en}">`, `<link rel="alternate" hreflang="x-default" href="${BASE}${route.nl}">`);
   }
@@ -135,7 +135,7 @@ export function renderPage(res, { business = {}, photos = {}, rate, minHours = {
       .on("meta[property='og:description']", { element: (el) => el.setAttribute("content", desc) })
       .on("link[rel='canonical']", { element: (el) => el.setAttribute("href", url) })
       .on("meta[property='og:url']", { element: (el) => el.setAttribute("content", url) })
-      .on("meta[property='og:image']", { element: (el) => el.setAttribute("content", `${BASE}/og/${route.id}-${lang}.jpg`) })
+      .on("meta[property='og:image']", { element: (el) => el.setAttribute("content", `${BASE}/og/${route.id}-${lang}.jpg?v=${OG_VERSION}`) })
       .on("meta[property='og:image:width']", { element: (el) => el.setAttribute("content", "1200") })
       .on("meta[property='og:image:height']", { element: (el) => el.setAttribute("content", "630") })
       .on("meta[property='og:locale']", { element: (el) => el.setAttribute("content", en ? "en_GB" : "nl_NL") })

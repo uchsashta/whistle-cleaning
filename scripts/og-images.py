@@ -65,6 +65,29 @@ for p in pages:
             facts = facts[:-1]; continue
         break
     d.text((x, y), line, font=f(BODY, fs), fill=GREY)
+    # the offer, as a sticker on the photo
+    if p.get("offer"):
+        of = f(BTN, 22)
+        words = p["offer"].split(" ")
+        lines, cur = [], ""
+        for w in words:  # two lines at most, about 18 characters wide
+            if len(cur + " " + w) > 18 and cur: lines.append(cur); cur = w
+            else: cur = (cur + " " + w).strip()
+        lines.append(cur)
+        bw2 = int(max(of.getlength(l) for l in lines)) + 44
+        bh2 = 26 * len(lines) + 34
+        bx, byy = W - 36 - bw2, H - 52 - bh2
+        sticker = Image.new("RGBA", (bw2, bh2), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(sticker)
+        sd.rounded_rectangle([0, 0, bw2 - 1, bh2 - 1], radius=14, fill=SUN + (255,))
+        for k, l in enumerate(lines):
+            sd.text((22, 15 + 26 * k), l, font=of, fill=INK)
+        sticker = sticker.rotate(4, resample=Image.BICUBIC, expand=True)
+        shadow = Image.new("RGBA", sticker.size, (0, 0, 0, 0))
+        shadow.paste((0, 0, 0, 90), (0, 0), sticker)
+        shadow = shadow.filter(ImageFilter.GaussianBlur(8))
+        im.paste(shadow, (bx + 4, byy + 8), shadow)
+        im.paste(sticker, (bx, byy), sticker)
     # button + area at the bottom
     by = H - 56 - 60
     bf = f(BTN, 24)
