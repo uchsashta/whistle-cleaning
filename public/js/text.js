@@ -145,6 +145,8 @@ export const TEXT = {
   "book.pick": ["Kies een dag", "Pick a day"],
   "book.startOn": ["Starttijd op {day}", "Start time on {day}"],
   "book.rule": ["Doorgestreept: niet meer beschikbaar. We tonen alleen starttijden waarmee we vóór {end} klaar zijn.", "Crossed out: no longer available. Only start times that let us finish by {end} are shown."],
+  "book.full": ["Volgeboekt", "Fully booked"],
+  "book.fullShort": ["VOL", "FULL"],
   "book.none": ["Geen tijden meer vrij op deze dag. Kies een andere dag.", "No times left on this day. Please pick another day."],
   "book.loading": ["Tijden laden…", "Loading times…"],
   "book.startEnd": ["Start {s}, klaar rond {e}", "Start {s}, finished around {e}"],

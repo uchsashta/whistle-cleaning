@@ -188,6 +188,8 @@ h3 { font-weight: 600; margin: 0; }
 .day { flex: none; width: 76px; border: 1px solid var(--line-2); border-radius: 6px; padding: 10px 0; cursor: pointer; background: var(--white); display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .day small { font-size: 12px; font-weight: 600; letter-spacing: .1em; } .day b { font-size: 24px; font-weight: 600; }
 .day[aria-pressed="true"] { background: var(--sun); border-color: var(--sun); }
+.day.full { cursor: not-allowed; background: var(--soft); border-style: dashed; color: var(--muted); }
+.day.full b { text-decoration: line-through; text-decoration-thickness: 2px; }
 .times { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
 .time { border: 2px solid var(--ink); border-radius: 6px; padding: 12px 0; font-weight: 600; cursor: pointer; background: var(--white); }
 .time[aria-pressed="true"] { background: var(--ink); color: var(--white); }
