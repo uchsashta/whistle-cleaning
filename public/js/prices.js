@@ -88,7 +88,9 @@ async function getEstimate() {
   $("#err").hidden = true;
   try {
     const inp = inputs();
-    const r = await api("/api/estimate", { inputs: inp });
+    let owner = false;
+    try { owner = localStorage.getItem("wc-owner") === "1"; } catch {}
+    const r = await api("/api/estimate", { inputs: inp, owner }); // the owner's own checks are not counted
     const { token, ...estimate } = r;
     result = { inputs: inp, estimate, token, at: Date.now() };
     try { localStorage.setItem("wc-estimate", JSON.stringify(result)); } catch {}

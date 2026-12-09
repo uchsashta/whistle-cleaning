@@ -1335,6 +1335,8 @@ export const DEFAULT_CONFIG = {
   "kvk": "94796882",
   "vat": "NL005108893B73",
   "address": "Pieter Calandlaan 554, 1060 TV Amsterdam",
-  "reviewUrl": ""
- }
+  "reviewUrl": "",
+  "iban": ""
+ },
+ "team": []
 };
