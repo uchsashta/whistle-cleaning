@@ -38,19 +38,12 @@ function render() {
   if (has) { $("#ba-before").src = photo(b, cfg); $("#ba-after").src = photo(a, cfg); }
 }
 
-function setSplit(v) {
-  $("#ba-before-wrap").style.clipPath = `inset(0 ${100 - v}% 0 0)`;
-  $("#ba-line").style.left = v + "%";
-  $("#ba-knob").style.left = v + "%";
-}
-
 document.addEventListener("click", (e) => {
   const t = e.target.closest(".tab");
   if (t) { pick = t.dataset.id; history.replaceState(null, "", "#" + pick); render(); }
   const f = e.target.closest("#p-seg button");
   if (f) { furnished = f.dataset.f === "1"; render(); }
 });
-$("#ba-range").addEventListener("input", (e) => setSplit(Number(e.target.value)));
 onLang(render);
 render();
 config().then((c) => { cfg = c; render(); });

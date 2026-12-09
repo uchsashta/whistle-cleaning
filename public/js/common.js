@@ -91,6 +91,16 @@ document.addEventListener("click", (e) => {
 applyText();
 fillBusiness();
 
+// before/after photo sliders: drag to compare
+document.addEventListener("input", (e) => {
+  const ba = e.target.closest(".ba");
+  if (!ba || e.target.type !== "range") return;
+  const v = Number(e.target.value);
+  ba.querySelector(".before").style.clipPath = `inset(0 ${100 - v}% 0 0)`;
+  ba.querySelector(".line").style.left = v + "%";
+  ba.querySelector(".knob").style.left = v + "%";
+});
+
 // Count this visit (no cookies). Devices where the owner opened Studio are not counted.
 try {
   if (localStorage.getItem("wc-owner") !== "1") {

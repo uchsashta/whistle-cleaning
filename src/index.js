@@ -62,17 +62,18 @@ const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || "") && !Number.isNaN(Date.
 
 async function dayBookings(env, date) {
   const { results } = await env.DB.prepare(
-    "SELECT start_min, end_min FROM bookings WHERE date = ? AND status != 'cancelled'"
+    "SELECT start_min, end_min, kind, cleaners FROM bookings WHERE date = ? AND status != 'cancelled'"
   ).bind(date).all();
   return results || [];
 }
 
-function freeSlots(cfg, date, duration, busy) {
+function freeSlots(cfg, date, duration, busy, need = 1) {
   const b = cfg.booking;
   // close = last possible start; latestEnd = every job must be finished by then (after splitting over cleaners)
   const open = toMin(b.open), lastStart = toMin(b.close), latestEnd = toMin(b.latestEnd || b.close);
   const step = Math.max(15, Number(b.stepMinutes) || 30);
-  const teams = Math.max(1, Number(b.teams) || 1);
+  const staff = Math.max(1, Number(b.staff) || 1); // cleaners in the team
+  const uses = (x) => (x.kind === "block" ? staff : Math.max(1, Number(x.cleaners) || 1)); // a block takes everyone
   const now = amsterdamNow();
   const ahead = daysBetween(now.date, date);
   if (ahead < 0 || ahead > (Number(b.maxDaysAhead) || 90)) return [];
@@ -81,11 +82,11 @@ function freeSlots(cfg, date, duration, busy) {
   for (let s = open; s <= lastStart && s + duration <= latestEnd; s += step) {
     if (ahead * 1440 + s < earliestAbs) continue;
     const e = s + duration;
-    // capacity: at every moment the number of overlapping jobs must stay below `teams`
+    // capacity: at every moment, cleaners busy on other jobs plus this job's cleaners must fit in the team
     const overlapping = busy.filter((x) => x.start_min < e && x.end_min > s);
     const checkpoints = [s, ...overlapping.map((x) => x.start_min).filter((t) => t > s && t < e)];
     const ok = checkpoints.every(
-      (t) => overlapping.filter((y) => y.start_min <= t && y.end_min > t).length < teams
+      (t) => overlapping.filter((y) => y.start_min <= t && y.end_min > t).reduce((n, y) => n + uses(y), 0) + need <= staff
     );
     if (ok) slots.push(toHHMM(s));
   }
@@ -109,7 +110,7 @@ function publicConfig(cfg, photos) {
   return {
     business: { phone: b.phone, email: b.email, kvk: b.kvk, vat: b.vat, address: b.address },
     booking: { latestEnd: cfg.booking.latestEnd || cfg.booking.close, leadHours: cfg.booking.leadHours, maxDaysAhead: cfg.booking.maxDaysAhead },
-    rate: rateFor(cfg, "deep", "oneoff") ?? rateFor(cfg, "regular", "oneoff"),
+    rate: rateFor(cfg, "regular") ?? rateFor(cfg, "deep"),
     addons: (cfg.addons || []).map((a) => ({ key: a.key, taskId: a.taskId, en: a.en, nl: a.nl })),
     included: Object.fromEntries(SERVICES.map((s) => [s, cfg.tasks.filter((t) => t.in?.[s]).map((t) => t.id)])),
     minHours: Object.fromEntries(SERVICES.map((s) => [s, cfg.services?.[s]?.minHours ?? 0])),
@@ -123,6 +124,8 @@ function customerEstimate(e) {
     cleaners: e.cleaners,
     onSiteMinutes: e.onSiteMinutes,
     priceExcl: e.priceExcl,
+    discountPct: e.discountPct,
+    discountExcl: e.discountExcl,
     vat: e.vat,
     vatRate: e.vatRate,
     price: e.price,
@@ -262,7 +265,7 @@ async function api(request, env, url) {
     if (!isDate(body.date)) return bad("Invalid date");
     const cfg = await getConfig(env);
     const e = estimate(cfg, body.inputs || {});
-    const slots = freeSlots(cfg, body.date, e.onSiteMinutes, await dayBookings(env, body.date));
+    const slots = freeSlots(cfg, body.date, e.onSiteMinutes, await dayBookings(env, body.date), e.cleaners);
     return json({ slots, all: allSlots(cfg, e.onSiteMinutes) });
   }
 
@@ -271,7 +274,7 @@ async function api(request, env, url) {
     const c = body.customer || {};
     const name = clean(c.name, 120), email = clean(c.email, 160), phone = clean(c.phone, 40);
     const address = clean(c.address, 200), postcode = clean(c.postcode, 12);
-    if (!name || !email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !phone || !address || !postcode)
+    if (name.length < 2 || !email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || phone.replace(/\D/g, "").length < 9 || !address || !/^[1-9][0-9]{3}\s?[A-Za-z]{2}$/.test(postcode))
       return bad("Please fill in name, email, phone, address and postcode");
     if (!body.consent) return bad("Consent is required");
     if (!isDate(body.date) || !/^\d{2}:\d{2}$/.test(body.time || "")) return bad("Invalid date or time");
@@ -281,7 +284,7 @@ async function api(request, env, url) {
     if (!body.token || body.token !== (await hmac(env, tokenText(e))))
       return bad("Please see your estimate again before booking.", 428);
     const start = toMin(body.time);
-    const slots = freeSlots(cfg, body.date, e.onSiteMinutes, await dayBookings(env, body.date));
+    const slots = freeSlots(cfg, body.date, e.onSiteMinutes, await dayBookings(env, body.date), e.cleaners);
     if (!slots.includes(body.time)) return bad("This time is no longer available. Please pick another.", 409);
     const id = crypto.randomUUID(), ref = newRef();
     await env.DB.prepare(
@@ -418,7 +421,7 @@ export default {
         cfg,
         opts: {
           business: cfg.business, photos: await photoVersions(env),
-          rate: rateFor(cfg, "deep", "oneoff") ?? rateFor(cfg, "regular", "oneoff"),
+          rate: rateFor(cfg, "regular") ?? rateFor(cfg, "deep"),
           minHours: Object.fromEntries(SERVICES.map((x) => [x, cfg.services?.[x]?.minHours ?? 0])),
           lang: hit?.lang || "nl", route: hit?.route || null,
         },
@@ -427,7 +430,7 @@ export default {
     // service, area and tips pages are built from src/content.js
     if (hit && CONTENT[hit.route.id]) {
       const { cfg, opts } = await cfgFor();
-      const html = contentPage(hit.route.id, hit.lang, { cfg, business: cfg.business });
+      const html = contentPage(hit.route.id, hit.lang, { cfg, business: cfg.business, photos: opts.photos });
       return renderPage(new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } }), opts);
     }
     // English address of a static page: send the Dutch file, written out in English

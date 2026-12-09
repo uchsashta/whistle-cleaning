@@ -20,7 +20,7 @@ const money = (n, lang, dec = 0) => "€" + (dec ? n.toFixed(2) : String(Math.ro
 function fill(s, ctx) {
   const { cfg, lang } = ctx;
   return s.replace(/\{(rate|rateIncl|min|p|t|c)(?::([\w-]+))?\}/g, (all, k, arg) => {
-    const rate = rateFor(cfg, "regular", "oneoff") ?? 25;
+    const rate = rateFor(cfg, "regular") ?? 25;
     const vat = Number(cfg.params?.vatRate ?? 0.09);
     if (k === "rate") return money(rate, lang, rate % 1 ? 2 : 0);
     if (k === "rateIncl") return money(rate * (1 + vat), lang, 2);
@@ -102,6 +102,21 @@ function block(b, ctx, faqs) {
       const extra = s.furnished ? `<p class="muted" style="margin: 8px 0 0; font-size: 15px">${esc(lang === "en" ? "Furnished home, also:" : "Gemeubileerd huis, ook:")} ${esc(s.furnished[1].map((i) => L(i, lang)).join(", ").toLowerCase())}.</p>` : "";
       return `<section class="c-sec"><div class="wrap"><h2 class="c-h" style="margin-bottom: 24px">${h}</h2>${base}${roomsHTML(s.rooms, lang)}${extra}</div></section>`;
     }
+    case "ba": {
+      // before/after slider, only when both photos were uploaded in Studio
+      const bs = `ba-${b.svc}-before`, as = `ba-${b.svc}-after`;
+      if (!ctx.photos[bs] || !ctx.photos[as]) return "";
+      const v = (slot) => `/photo/${slot}?v=${ctx.photos[slot]}`;
+      return `<section class="c-sec"><div class="wrap"><h2 class="c-h" style="margin-bottom: 24px">${h}</h2>
+        <div class="ba">
+          <img src="${v(as)}" alt="${esc(tx("svcp.after", lang))}" loading="lazy">
+          <div class="before"><img src="${v(bs)}" alt="${esc(tx("svcp.before", lang))}" loading="lazy"></div>
+          <div class="line" aria-hidden="true"></div>
+          <div class="knob" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F0F0F" stroke-width="2" stroke-linecap="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></div>
+          <span class="lbl l">${esc(tx("svcp.before", lang))}</span><span class="lbl r">${esc(tx("svcp.after", lang))}</span>
+          <input type="range" min="0" max="100" value="50" aria-label="${esc(tx("svcp.drag", lang))}">
+        </div></div></section>`;
+    }
     case "checklist": return `<section class="c-sec"><div class="wrap"><h2 class="c-h" style="margin-bottom: 24px">${h}</h2>${roomsHTML(b.groups, lang)}</div></section>`;
     case "faq":
       faqs.push(...b.items);
@@ -133,10 +148,10 @@ function crumbs(id, lang) {
 }
 
 // ---------- full page
-export function contentPage(id, lang, { cfg, business = {} }) {
+export function contentPage(id, lang, { cfg, business = {}, photos = {} }) {
   const c = CONTENT[id];
   const x = c[lang];
-  const ctx = { cfg, lang, id };
+  const ctx = { cfg, lang, id, photos };
   const other = lang === "en" ? "nl" : "en";
   const faqs = [];
   const body = x.blocks.map((b) => block(b, ctx, faqs)).join("\n");
@@ -149,7 +164,7 @@ export function contentPage(id, lang, { cfg, business = {} }) {
     itemListElement: cr.map(([name, u], i) => ({ "@type": "ListItem", position: i + 1, name, item: BASE + (u === "/" ? "/" : u) })),
   }];
   if (c.kind === "service" || c.kind === "area") {
-    const rate = rateFor(cfg, c.svc || "regular", "oneoff");
+    const rate = rateFor(cfg, c.svc || "regular");
     ld.push({
       "@context": "https://schema.org", "@type": "Service",
       name: c.kind === "service" ? tx("svc." + c.svc, lang) : x.h1,

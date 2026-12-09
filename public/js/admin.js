@@ -101,8 +101,9 @@ document.addEventListener("input", (e) => {
 // ---------- calculator ----------
 function renderRates() {
   const nullable = 'step="0.5" min="0" placeholder="empty = on request" data-nullable="1"';
-  $("#rates").innerHTML = FREQUENCIES.map((f) => field(`Regular, ${FREQ_LABEL[f]}`, `services.regular.rates.${f}`, "number", nullable))
-    .concat(["deep", "move", "move_furnished"].map((s) => field(SVC_LABEL[s], `services.${s}.rate`, "number", nullable))).join("");
+  $("#rates").innerHTML = SERVICES.map((s) => field(SVC_LABEL[s], `services.${s}.rate`, "number", nullable)).join("");
+  $("#discounts").innerHTML = FREQUENCIES.filter((f) => f !== "oneoff")
+    .map((f) => field(`Regular, ${FREQ_LABEL[f]} (%)`, `discounts.${f}`, "number", 'step="0.5" min="0" max="100"')).join("");
 }
 function renderServices() {
   $("#svc-table").innerHTML = `<tr><th>Service</th><th>Cleaners sent</th><th>Minimum hours billed</th></tr>` +
@@ -230,6 +231,7 @@ function runTest() {
       <tr><td>Billed (after minimum)</td><td><b>${hm(e.billableMinutes)}</b></td></tr>
       <tr><td>Cleaners · on site</td><td>${e.cleaners} · ${hm(e.onSiteMinutes)}</td></tr>
       <tr><td>Rate (excl. VAT)</td><td>${e.rate === null ? "<i>not set</i>" : eur(e.rate) + "/h"}</td></tr>
+      ${e.discountExcl ? `<tr><td>Discount ${e.discountPct}%</td><td>−${eur(e.discountExcl)} excl. VAT</td></tr>` : ""}
       <tr><td>Excl. VAT · VAT</td><td>${e.price === null ? "—" : eur(e.priceExcl) + " · " + eur(e.vat)}</td></tr>
       <tr class="big"><td>Customer sees</td><td>${e.price === null ? "On request" : eur(e.price)}</td></tr>
     </table>
@@ -246,7 +248,7 @@ function renderSettings() {
     field("Latest finish (whole job done by)", "booking.latestEnd", "time"),
     field("Start times every (min)", "booking.stepMinutes", "number", 'step="15" min="15"'),
     field("Minimum notice (hours)", "booking.leadHours", "number", 'step="1" min="0"'),
-    field("Teams working at the same time", "booking.teams", "number", 'step="1" min="1"'),
+    field("Cleaners in the team", "booking.staff", "number", 'step="1" min="1"'),
   ].join("");
   $("#business-settings").innerHTML = [
     field("Email", "business.email", "email"),

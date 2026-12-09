@@ -129,7 +129,7 @@ async function submit() {
   const street = addr ? addr.street : f.street.value.trim();
   const city = addr ? addr.city : f.city.value.trim();
   const pc = f.postcode.value.trim().toUpperCase();
-  if (!f.name.value.trim() || !f.phone.value.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.value.trim()) || !pc || !nr || !street || !city || !f.consent.checked) {
+  if (f.name.value.trim().length < 2 || f.phone.value.replace(/\D/g, "").length < 9 || !/^[1-9][0-9]{3}[A-Z]{2}$/.test(pc.replace(/\s/g, "")) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.value.trim()) || !pc || !nr || !street || !city || !f.consent.checked) {
     err.textContent = T("book.missing");
     err.hidden = false;
     return;
