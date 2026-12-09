@@ -52,9 +52,8 @@ function unitQuantities(cfg, i) {
   };
 }
 
-export function rateFor(cfg, service, frequency) {
-  const s = (cfg.services || {})[service] || {};
-  const r = service === "regular" ? (s.rates || {})[frequency] : s.rate;
+export function rateFor(cfg, service) {
+  const r = ((cfg.services || {})[service] || {}).rate;
   const n = Number(r);
   return r === null || r === "" || r === undefined || !Number.isFinite(n) || n <= 0 ? null : n;
 }
@@ -101,10 +100,14 @@ export function estimate(cfg, rawInputs) {
   const onSiteMinutes = Math.ceil(billableMinutes / (cleaners * eff) / step) * step;
 
   // Rates are excl. VAT; customers always see prices incl. VAT.
-  const rate = rateFor(cfg, i.service, i.frequency);
+  const rate = rateFor(cfg, i.service);
   const vatRate = Number.isFinite(Number(p.vatRate)) ? Number(p.vatRate) : 0.09;
   const r2 = (n) => Math.round(n * 100) / 100;
-  const priceExcl = rate === null ? null : r2((billableMinutes / 60) * rate);
+  // regular cleaning on a schedule gets a discount (percent per frequency, set in Studio)
+  const discountPct = i.service === "regular" ? Math.min(num((cfg.discounts || {})[i.frequency], 0), 100) : 0;
+  const fullExcl = rate === null ? null : r2((billableMinutes / 60) * rate);
+  const discountExcl = fullExcl === null ? null : r2(fullExcl * discountPct / 100);
+  const priceExcl = fullExcl === null ? null : r2(fullExcl - discountExcl);
   const vat = priceExcl === null ? null : r2(priceExcl * vatRate);
   const price = priceExcl === null ? null : r2(priceExcl + vat);
 
@@ -120,6 +123,8 @@ export function estimate(cfg, rawInputs) {
     onSiteMinutes,
     rate, // € per hour excl. VAT
     vatRate,
+    discountPct,
+    discountExcl,
     priceExcl,
     vat,
     price, // euros incl. VAT, or null when the admin has not set a rate yet

@@ -57,6 +57,7 @@ export const CONTENT = {
           "Is het al een tijd geleden dat er goed is schoongemaakt, of zit er kalk en vet op plekken die je niet dagelijks ziet? Begin dan met een [dieptereiniging](/dieptereiniging-amsterdam). Daarna houdt een reguliere schoonmaak het makkelijk bij.",
         ] },
         { t: "rooms", h: "Wat we schoonmaken, kamer voor kamer", svc: "regular" },
+        { t: "ba", h: "Voor en na", svc: "regular" },
         { t: "text", h: "Hoe vaak?", p: [
           "**Elke week** is ideaal voor gezinnen, huizen met huisdieren of als je vaak thuiswerkt. **Elke 2 weken** is voor de meeste stellen en kleine huishoudens genoeg. **Elke 4 weken** houdt het basisniveau op peil. Je kunt ook **één keer** boeken, bijvoorbeeld voor bezoek.",
           "Bij een vaste afspraak komt zoveel mogelijk hetzelfde team. Zij kennen je huis en weten waar je extra aandacht wilt.",
@@ -65,7 +66,7 @@ export const CONTENT = {
           "We rekenen {rate} per uur excl. btw ({rateIncl} incl. 9% btw), met een minimum van {min:regular} uur. Een appartement met 2 slaapkamers van ongeveer 70 m² kost meestal rond **{p:flat2}** incl. btw per keer.",
           "Met de [prijscalculator](/prices) zie je in een minuut wat het voor jouw huis kost. Het is een schatting: als het werk ter plekke duidelijk anders is, bespreken we dat eerst met je.",
         ] },
-        { t: "list", h: "Extra's die je kunt toevoegen", items: ["Binnenkant oven, koelkast, magnetron of vaatwasser", "In keukenkastjes of kledingkasten", "Ramen aan de binnenkant", "Trappen, balkon en berging"] },
+        { t: "list", h: "Extra's die je kunt toevoegen", items: ["Binnenkant oven, koelkast, magnetron, vaatwasser of wasdroger", "In keukenkastjes of kledingkasten", "Ramen aan de binnenkant", "Trappen, balkon en berging"] },
         BOOK_STEPS.nl,
         { t: "faq", h: "Vragen over reguliere schoonmaak", items: [
           ["Moet ik thuis zijn?", "Nee, dat hoeft niet. Laat bij het boeken weten hoe we binnenkomen, bijvoorbeeld met een sleutel. Bij de eerste afspraak is het fijn als je er aan het begin even bent voor een korte rondgang."],
@@ -92,6 +93,7 @@ export const CONTENT = {
           "Has it been a while since a proper clean, or is there limescale and grease in places you don't see every day? Start with a [deep clean](/dieptereiniging-amsterdam). After that, regular cleaning keeps it up easily.",
         ] },
         { t: "rooms", h: "What we clean, room by room", svc: "regular" },
+        { t: "ba", h: "Before and after", svc: "regular" },
         { t: "text", h: "How often?", p: [
           "**Every week** suits families, homes with pets or people who work from home a lot. **Every 2 weeks** is enough for most couples and small households. **Every 4 weeks** keeps a basic standard. You can also book **once**, for example before guests arrive.",
           "With a regular booking we send the same team as often as we can. They know your home and where you want extra attention.",
@@ -100,7 +102,7 @@ export const CONTENT = {
           "We charge {rate} per hour excl. VAT ({rateIncl} incl. 9% VAT), with a minimum of {min:regular} hours. A 2-bedroom flat of about 70 m² usually comes to around **{p:flat2}** incl. VAT per visit.",
           "The [price calculator](/prices) shows what your home costs in a minute. It is an estimate: if the work on site is clearly different, we talk it through with you first.",
         ] },
-        { t: "list", h: "Extras you can add", items: ["Inside the oven, fridge, microwave or dishwasher", "Inside kitchen cabinets or wardrobes", "Windows on the inside", "Stairs, balcony and storage room"] },
+        { t: "list", h: "Extras you can add", items: ["Inside the oven, fridge, microwave, dishwasher or tumble dryer", "Inside kitchen cabinets or wardrobes", "Windows on the inside", "Stairs, balcony and storage room"] },
         BOOK_STEPS.en,
         { t: "faq", h: "Questions about regular cleaning", items: [
           ["Do I need to be home?", "No. Tell us when you book how we get in, for example with a key. For the first visit it helps if you are there at the start for a short walkthrough."],
@@ -132,15 +134,16 @@ export const CONTENT = {
         ] },
         { t: "list", h: "Boek dit als", items: ["Het je eerste schoonmaak bij ons is", "Er al meer dan een maand niet goed is schoongemaakt", "Je een voorjaarsschoonmaak wilt, of het huis klaar wilt hebben voor bezoek of na een vakantie", "Er kalk, vet of opgehoopt stof zit"] },
         { t: "rooms", h: "Wat we schoonmaken, kamer voor kamer", svc: "deep" },
+        { t: "ba", h: "Voor en na", svc: "deep" },
         { t: "text", h: "Wat kost een dieptereiniging?", p: [
           "Een dieptereiniging doen we met 2 schoonmakers, met een minimum van {min:deep} uur werk. Je betaalt {rate} per uur excl. btw ({rateIncl} incl. btw) voor het werk dat we samen doen.",
           "Voor een appartement met 2 slaapkamers van ongeveer 70 m² komt dat meestal op rond **{p:deep2}** incl. btw. Met 2 schoonmakers zijn we dan ongeveer {t:deep2} bij je thuis. Zit er veel kalk, vet of schimmel? Kies dat in de [calculator](/prices), dan zie je meteen een eerlijke schatting.",
         ] },
-        { t: "note", p: "Een dieptereiniging is geen verhuisschoonmaak. Ga je verhuizen en wil je ook in alle kasten en apparaten laten schoonmaken, met een fotoverslag voor de oplevering? Kies dan een [verhuisschoonmaak](/verhuisschoonmaak-amsterdam)." },
+        { t: "note", p: "Een dieptereiniging is geen verhuisschoonmaak. Ga je verhuizen en wil je ook in alle kasten en apparaten laten schoonmaken? Kies dan een [verhuisschoonmaak](/verhuisschoonmaak-amsterdam)." },
         BOOK_STEPS.nl,
         { t: "faq", h: "Vragen over dieptereiniging", items: [
           ["Hoe lang duurt een dieptereiniging?", "Dat hangt af van de grootte en de staat van je huis. Een appartement met 2 slaapkamers duurt met 2 schoonmakers meestal ongeveer {t:deep2}. De calculator laat de verwachte tijd zien voordat je boekt."],
-          ["Maken jullie ook de binnenkant van de oven en koelkast schoon?", "De binnenkant van de magnetron zit erbij. De binnenkant van oven, koelkast en vaatwasser kun je als extra toevoegen."],
+          ["Maken jullie ook de binnenkant van de oven en koelkast schoon?", "De binnenkant van oven, koelkast, magnetron, vaatwasser en wasdroger kun je als extra toevoegen."],
           ["Halen jullie schimmel weg?", "We verwijderen schimmelplekjes op voegen en tegels in de badkamer. Bij schimmel die diep in muren of kitranden zit, is vaak een reparatie nodig. Dat vertellen we je dan eerlijk."],
           ["Moet ik de kamers eerst opruimen?", "Het helpt als losse spullen van de vloer en het aanrecht zijn. Dan kunnen we de tijd besteden aan het echte schoonmaakwerk."],
         ] },
@@ -163,15 +166,16 @@ export const CONTENT = {
         ] },
         { t: "list", h: "Book this when", items: ["It is your first clean with us", "It has been more than a month since a good clean", "You want a spring clean, or the home ready for guests or after a holiday", "There is limescale, grease or built-up dust"] },
         { t: "rooms", h: "What we clean, room by room", svc: "deep" },
+        { t: "ba", h: "Before and after", svc: "deep" },
         { t: "text", h: "What does a deep clean cost?", p: [
           "We do a deep clean with 2 cleaners, with a minimum of {min:deep} hours of work. You pay {rate} per hour excl. VAT ({rateIncl} incl. VAT) for the work we do together.",
           "For a 2-bedroom flat of about 70 m² that usually comes to around **{p:deep2}** incl. VAT. With 2 cleaners we are at your home for about {t:deep2}. Lots of limescale, grease or mould? Choose that in the [calculator](/prices) and you see a fair estimate straight away.",
         ] },
-        { t: "note", p: "A deep clean is not a move-out clean. Moving house and want the inside of every cupboard and appliance cleaned too, with a photo report for the handover? Choose [Move-in/out Cleaning](/verhuisschoonmaak-amsterdam)." },
+        { t: "note", p: "A deep clean is not a move-out clean. Moving house and want the inside of every cupboard and appliance cleaned too? Choose [Move-in/out Cleaning](/verhuisschoonmaak-amsterdam)." },
         BOOK_STEPS.en,
         { t: "faq", h: "Questions about deep cleaning", items: [
           ["How long does a deep clean take?", "It depends on the size and state of your home. A 2-bedroom flat usually takes about {t:deep2} with 2 cleaners. The calculator shows the expected time before you book."],
-          ["Do you clean inside the oven and fridge?", "Inside the microwave is included. Inside the oven, fridge and dishwasher can be added as extras."],
+          ["Do you clean inside the oven and fridge?", "Inside the oven, fridge, microwave, dishwasher and tumble dryer can be added as extras."],
           ["Do you remove mould?", "We remove mould spots on grout and tiles in the bathroom. Mould deep in walls or sealant often needs a repair. If so, we tell you honestly."],
           ["Should I tidy up first?", "It helps if loose items are off the floor and countertops. That way we spend the time on the real cleaning."],
         ] },
@@ -184,12 +188,12 @@ export const CONTENT = {
     kind: "service", svc: "move", img: "move",
     nl: {
       title: "Verhuisschoonmaak en eindschoonmaak in Amsterdam | Whistle Cleaning",
-      desc: "Verhuisschoonmaak in Amsterdam: in elke kast en elk apparaat, klaar voor de oplevering, met een fotoverslag. Leeg of gemeubileerd. Bekijk direct je prijs.",
+      desc: "Verhuisschoonmaak in Amsterdam: in elke kast en elk apparaat, klaar voor de oplevering. Leeg of gemeubileerd. Bekijk direct je prijs.",
       crumb: "Verhuisschoonmaak",
       kicker: "Verhuisschoonmaak",
       h1: "Verhuisschoonmaak in Amsterdam",
-      lede: "Klaar voor de oplevering: in elke kast, lade en elk apparaat, met een fotoverslag voor je verhuurder. Voor het uittrekken, het intrekken of tussen twee huurders.",
-      card: "Klaar voor de oplevering: in elke kast en elk apparaat, met fotoverslag.",
+      lede: "Klaar voor de oplevering: in elke kast, lade en elk apparaat. Voor het uittrekken, het intrekken of tussen twee huurders.",
+      card: "Klaar voor de oplevering: in elke kast en elk apparaat.",
       facts: SVC_FACTS.nl("move"),
       blocks: [
         { t: "text", h: "Eindschoonmaak voor je borg, of een schoon begin", p: [
@@ -198,6 +202,7 @@ export const CONTENT = {
         ] },
         { t: "list", h: "Boek dit als", items: ["Je verhuist en je borg terug wilt", "Je intrekt, voordat je meubels er zijn", "Je verhuurder bent, tussen twee huurders in"] },
         { t: "rooms", h: "Wat we schoonmaken, kamer voor kamer", svc: "move" },
+        { t: "ba", h: "Voor en na", svc: "move" },
         { t: "text", h: "Leeg of gemeubileerd", p: [
           "Een leeg huis is het snelst. Staan de meubels er nog? Kies dan **gemeubileerd** in de calculator. Dan maken we ook onder en achter alle meubels schoon, stofzuigen we bank, matras en bekleding en maken we de binnenkant van losse kasten schoon.",
         ] },
@@ -210,7 +215,6 @@ export const CONTENT = {
         ] },
         BOOK_STEPS.nl,
         { t: "faq", h: "Vragen over verhuisschoonmaak", items: [
-          ["Wat staat er in het fotoverslag?", "Na de schoonmaak maken we foto's van elke ruimte, inclusief keuken, badkamer en de binnenkant van apparaten. Die kun je aan je verhuurder laten zien of bewaren voor als er later vragen komen."],
           ["Moet ik erbij zijn?", "Nee. Je kunt de sleutel afgeven of laten ophalen. Laat het ons weten in de opmerkingen bij het boeken."],
           ["Kunnen jullie ook gaatjes dichten of schilderen?", "Nee, we doen alleen schoonmaakwerk. Kleine reparaties zoals gaatjes dichten kun je het beste vóór de schoonmaak laten doen, zodat het stof meteen meegenomen wordt."],
           ["Hoe snel kunnen jullie komen?", "Je kunt boeken vanaf de volgende dag, elke dag van de week. Rond de maandwisseling is het druk, dus boek zo vroeg mogelijk."],
@@ -220,12 +224,12 @@ export const CONTENT = {
     },
     en: {
       title: "Move-out and end-of-tenancy cleaning in Amsterdam | Whistle Cleaning",
-      desc: "Move-in/out cleaning in Amsterdam: inside every cupboard and appliance, ready for handover, with a photo report. Empty or furnished. See your price now.",
+      desc: "Move-in/out cleaning in Amsterdam: inside every cupboard and appliance, ready for handover. Empty or furnished. See your price now.",
       crumb: "Move-in/out Cleaning",
       kicker: "Move-in/out Cleaning",
       h1: "Move-out cleaning in Amsterdam",
-      lede: "Ready for handover: inside every cupboard, drawer and appliance, with a photo report for your landlord. For moving out, moving in, or between two tenants.",
-      card: "Ready for handover: inside every cupboard and appliance, with a photo report.",
+      lede: "Ready for handover: inside every cupboard, drawer and appliance. For moving out, moving in, or between two tenants.",
+      card: "Ready for handover: inside every cupboard and appliance.",
       facts: SVC_FACTS.en("move"),
       blocks: [
         { t: "text", h: "End-of-tenancy cleaning for your deposit, or a clean start", p: [
@@ -234,6 +238,7 @@ export const CONTENT = {
         ] },
         { t: "list", h: "Book this when", items: ["You are moving out and want your deposit back", "You are moving in, before your furniture arrives", "You are a landlord between tenants"] },
         { t: "rooms", h: "What we clean, room by room", svc: "move" },
+        { t: "ba", h: "Before and after", svc: "move" },
         { t: "text", h: "Empty or furnished", p: [
           "An empty home is quickest. Is the furniture still there? Choose **furnished** in the calculator. We then also clean under and behind all furniture, vacuum the sofa, mattress and upholstery, and clean inside freestanding cupboards.",
         ] },
@@ -246,7 +251,6 @@ export const CONTENT = {
         ] },
         BOOK_STEPS.en,
         { t: "faq", h: "Questions about move-out cleaning", items: [
-          ["What is in the photo report?", "After the clean we take photos of every room, including the kitchen, bathroom and the inside of appliances. You can show them to your landlord or keep them in case questions come up later."],
           ["Do I need to be there?", "No. You can hand over the key or have it collected. Let us know in the notes when you book."],
           ["Can you fill holes or paint?", "No, we only do cleaning. Small repairs like filling holes are best done before the clean, so the dust is cleaned up straight away."],
           ["How soon can you come?", "You can book from the next day, any day of the week. The end of the month is busy, so book as early as you can."],
@@ -378,7 +382,7 @@ export const CONTENT = {
       lede: "Van Plantage de Sniep tot Holland Park: schoonmaak aan huis in heel Diemen, met alle apparatuur. Elke dag van de week.",
       intro: [
         "In Diemen staan veel nieuwere appartementen naast oudere rijtjeshuizen. Bij nieuwbouw met grote ramen en een balkon is het vooral het glas, de kalk in de badkamer en het balkon dat aandacht vraagt. In oudere woningen zijn dat de trappen, plinten en radiatoren.",
-        "Diemen heeft ook veel huurders die in- en uittrekken. Voor de oplevering doen we een [verhuisschoonmaak](/verhuisschoonmaak-amsterdam) tot in elke kast en elk apparaat, met een fotoverslag.",
+        "Diemen heeft ook veel huurders die in- en uittrekken. Voor de oplevering doen we een [verhuisschoonmaak](/verhuisschoonmaak-amsterdam) tot in elke kast en elk apparaat.",
       ],
       hoods: ["Diemen-Centrum", "Diemen-Noord", "Diemen-Zuid", "Plantage de Sniep", "Holland Park", "Buitenlust", "Diemerknoop"],
       tips: ["Balkon? Voeg het toe als extra, dan schrobben we de vloer en maken we hek en deur schoon.", "Ramen aan de binnenkant kun je als extra kiezen.", "Studio? Vink het aan in de calculator voor een eerlijke prijs."],
@@ -394,7 +398,7 @@ export const CONTENT = {
       lede: "From Plantage de Sniep to Holland Park: home cleaning across Diemen, with all equipment. Every day of the week.",
       intro: [
         "Diemen has many newer flats next to older terraced houses. In new builds with big windows and a balcony, it is mostly the glass, bathroom limescale and the balcony that need attention. In older homes it is the stairs, skirting boards and radiators.",
-        "Diemen also has many tenants moving in and out. For the handover we do a [move-out clean](/verhuisschoonmaak-amsterdam) inside every cupboard and appliance, with a photo report.",
+        "Diemen also has many tenants moving in and out. For the handover we do a [move-out clean](/verhuisschoonmaak-amsterdam) inside every cupboard and appliance.",
       ],
       hoods: ["Diemen-Centrum", "Diemen-Noord", "Diemen-Zuid", "Plantage de Sniep", "Holland Park", "Buitenlust", "Diemerknoop"],
       tips: ["Balcony? Add it as an extra and we scrub the floor and clean the railing and door.", "Windows on the inside can be added as an extra.", "Studio? Tick it in the calculator for a fair price."],
@@ -570,7 +574,7 @@ export const CONTENT = {
           "Kleine reparaties, zoals gaatjes in de muur dichten, zijn meestal voor rekening van de huurder. Doe die **vóór** de schoonmaak, dan wordt het stof meteen meegenomen.",
           "Lees ook [hoe je je borg terugkrijgt na het verhuizen](/tips/borg-terug-na-verhuizen).",
         ] },
-        { t: "cta", h: "Geen tijd om het zelf te doen?", p: "Onze [verhuisschoonmaak](/verhuisschoonmaak-amsterdam) doet deze hele checklist, met 2 schoonmakers en een fotoverslag voor je verhuurder." },
+        { t: "cta", h: "Geen tijd om het zelf te doen?", p: "Onze [verhuisschoonmaak](/verhuisschoonmaak-amsterdam) doet deze hele checklist, met 2 schoonmakers." },
       ],
     },
     en: {
@@ -603,7 +607,7 @@ export const CONTENT = {
           "Small repairs, such as filling holes in the wall, are usually the tenant's job. Do them **before** the clean, so the dust is cleaned up straight away.",
           "Also read [how to get your deposit back after moving](/tips/borg-terug-na-verhuizen).",
         ] },
-        { t: "cta", h: "No time to do it yourself?", p: "Our [move-out clean](/verhuisschoonmaak-amsterdam) covers this whole checklist, with 2 cleaners and a photo report for your landlord." },
+        { t: "cta", h: "No time to do it yourself?", p: "Our [move-out clean](/verhuisschoonmaak-amsterdam) covers this whole checklist, with 2 cleaners." },
       ],
     },
   },
@@ -690,7 +694,7 @@ export const CONTENT = {
         ] },
         { t: "table", h: "Het verschil in één overzicht", head: ["", "Reguliere schoonmaak", "Dieptereiniging"], rows: [
           ["Doel", "Fris houden", "Volledige reset"],
-          ["Keuken", "Aanrecht, kookplaat, spoelbak, kastdeurtjes buiten", "Plus ontvetten van tegels en afzuigkap, alle kastdeurtjes, binnenkant magnetron"],
+          ["Keuken", "Aanrecht, kookplaat, spoelbak, kastdeurtjes buiten", "Plus ontvetten van tegels en afzuigkap, alle kastdeurtjes"],
           ["Badkamer", "Toilet, douche, wastafel, spiegel", "Plus ontkalken, voegen schrobben, achter het toilet, afvoeren"],
           ["Kamers", "Afstoffen, bed opmaken, opruimen", "Plus onder meubels, plinten, radiatoren, bovenkant kasten"],
           ["Schoonmakers", "Meestal 1", "2"],
@@ -702,7 +706,7 @@ export const CONTENT = {
           "Een tweede dieptereiniging is daarna meestal pas nodig bij een voorjaarsschoonmaak of voor een speciale gelegenheid.",
         ] },
         { t: "text", h: "En een verhuisschoonmaak?", p: [
-          "Ga je verhuizen? Dan is een [verhuisschoonmaak](/verhuisschoonmaak-amsterdam) de juiste keuze. Die doet alles van de dieptereiniging, plus de binnenkant van elke kast en elk apparaat, met een fotoverslag voor de oplevering.",
+          "Ga je verhuizen? Dan is een [verhuisschoonmaak](/verhuisschoonmaak-amsterdam) de juiste keuze. Die doet alles van de dieptereiniging, plus de binnenkant van elke kast en elk apparaat.",
         ] },
         { ...SERVICE_LINKS, h: "Bekijk de diensten" },
       ],
@@ -721,7 +725,7 @@ export const CONTENT = {
         ] },
         { t: "table", h: "The difference at a glance", head: ["", "Regular Cleaning", "Deep Detailed Cleaning"], rows: [
           ["Goal", "Keep it fresh", "Full reset"],
-          ["Kitchen", "Countertops, hob, sink, cabinet fronts", "Plus degreasing tiles and hood, all cabinet fronts, inside the microwave"],
+          ["Kitchen", "Countertops, hob, sink, cabinet fronts", "Plus degreasing tiles and hood, all cabinet fronts"],
           ["Bathroom", "Toilet, shower, sink, mirror", "Plus descaling, scrubbing grout, behind the toilet, drains"],
           ["Rooms", "Dusting, making beds, tidying", "Plus under furniture, skirting boards, radiators, tops of cupboards"],
           ["Cleaners", "Usually 1", "2"],
@@ -733,7 +737,7 @@ export const CONTENT = {
           "After that, another deep clean is usually only needed for a spring clean or a special occasion.",
         ] },
         { t: "text", h: "And a move-out clean?", p: [
-          "Moving house? Then [Move-in/out Cleaning](/verhuisschoonmaak-amsterdam) is the right choice. It covers everything in the deep clean, plus the inside of every cupboard and appliance, with a photo report for the handover.",
+          "Moving house? Then [Move-in/out Cleaning](/verhuisschoonmaak-amsterdam) is the right choice. It covers everything in the deep clean, plus the inside of every cupboard and appliance.",
         ] },
         { ...SERVICE_LINKS, h: "See the services" },
       ],
@@ -767,7 +771,7 @@ export const CONTENT = {
           "Stuur je verhuurder eerst een brief of e-mail waarin je de borg terugvraagt, met een termijn. Krijg je dan nog steeds niets, of ben je het niet eens met wat er is ingehouden? Dan kun je naar het juridisch loket, de gemeente of de rechter. Je foto's en het opleverrapport zijn dan je bewijs.",
         ] },
         { t: "note", p: "Dit artikel geeft algemene uitleg en is geen juridisch advies. Voor jouw situatie kun je terecht bij het Juridisch Loket." },
-        { t: "cta", h: "Huis schoon opleveren zonder zorgen?", p: "Onze [verhuisschoonmaak](/verhuisschoonmaak-amsterdam) maakt je huis klaar voor de oplevering, met een fotoverslag als bewijs." },
+        { t: "cta", h: "Huis schoon opleveren zonder zorgen?", p: "Onze [verhuisschoonmaak](/verhuisschoonmaak-amsterdam) maakt je huis klaar voor de oplevering." },
       ],
     },
     en: {
@@ -795,7 +799,7 @@ export const CONTENT = {
           "First send your landlord a letter or email asking for the deposit, with a deadline. Still nothing, or do you disagree with what was deducted? You can go to the Juridisch Loket (free legal advice), the municipality or the court. Your photos and the handover report are then your proof.",
         ] },
         { t: "note", p: "This article gives general information and is not legal advice. For your situation, contact the Juridisch Loket." },
-        { t: "cta", h: "Hand the home back without worries?", p: "Our [move-out clean](/verhuisschoonmaak-amsterdam) gets your home ready for handover, with a photo report as proof." },
+        { t: "cta", h: "Hand the home back without worries?", p: "Our [move-out clean](/verhuisschoonmaak-amsterdam) gets your home ready for handover." },
       ],
     },
   },

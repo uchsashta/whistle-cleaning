@@ -67,7 +67,11 @@ function showResult() {
     $(".bd dl").hidden = false;
     $("#r-total").textContent = euro(e.price);
     $("#r-total2").textContent = euro(e.price);
-    $("#r-excl").textContent = euro(e.priceExcl);
+    const disc = e.discountExcl || 0;
+    $("#r-excl").textContent = euro(e.priceExcl + disc);
+    $("#r-discl").hidden = $("#r-disc").hidden = !disc;
+    $("#r-discl").textContent = T("calc.discount", { pct: String(e.discountPct).replace(".", lang === "en" ? "." : ",") });
+    $("#r-disc").textContent = "−" + euro(disc);
     $("#r-vat").textContent = euro(e.vat);
   }
   const vatPct = String(Math.round((e.vatRate ?? 0.09) * 1000) / 10).replace(".", lang === "en" ? "." : ",");
