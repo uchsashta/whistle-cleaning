@@ -60,6 +60,7 @@ function showTab(tab) {
   $$(".spanel").forEach((p) => (p.hidden = p.dataset.panel !== tab));
   closeSheet();
   if (tab === "visitors") loadVisitors();
+  if (tab === "customers") loadCustomers();
   scrollTo(0, 0);
 }
 $$(".stabs button, .tabbar button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
@@ -99,6 +100,7 @@ document.addEventListener("input", (e) => {
   if (!el.dataset.path || !cfg) return;
   let v = el.value;
   if (el.dataset.type === "number") v = v === "" ? (el.dataset.nullable ? null : 0) : Number(v);
+  if (el.dataset.type === "list") v = v.split(",").map((x) => x.trim()).filter(Boolean);
   setPath(cfg, el.dataset.path, v);
   markDirty();
 });
@@ -106,8 +108,9 @@ document.addEventListener("input", (e) => {
 // ---------- calculator ----------
 function renderRates() {
   const nullable = 'step="0.5" min="0" placeholder="empty = on request" data-nullable="1"';
-  $("#rates").innerHTML = FREQUENCIES.map((f) => field(`Regular, ${FREQ_LABEL[f]}`, `services.regular.rates.${f}`, "number", nullable))
-    .concat(["deep", "move", "move_furnished"].map((s) => field(SVC_LABEL[s], `services.${s}.rate`, "number", nullable))).join("");
+  $("#rates").innerHTML = SERVICES.map((s) => field(SVC_LABEL[s], `services.${s}.rate`, "number", nullable)).join("");
+  $("#discounts").innerHTML = FREQUENCIES.filter((f) => f !== "oneoff")
+    .map((f) => field(`Regular, ${FREQ_LABEL[f]} (%)`, `discounts.${f}`, "number", 'step="0.5" min="0" max="100"')).join("");
 }
 function renderServices() {
   $("#svc-table").innerHTML = `<tr><th>Service</th><th>Cleaners sent</th><th>Minimum hours billed</th></tr>` +
@@ -235,6 +238,7 @@ function runTest() {
       <tr><td>Billed (after minimum)</td><td><b>${hm(e.billableMinutes)}</b></td></tr>
       <tr><td>Cleaners · on site</td><td>${e.cleaners} · ${hm(e.onSiteMinutes)}</td></tr>
       <tr><td>Rate (excl. VAT)</td><td>${e.rate === null ? "<i>not set</i>" : eur(e.rate) + "/h"}</td></tr>
+      ${e.discountExcl ? `<tr><td>Discount ${e.discountPct}%</td><td>−${eur(e.discountExcl)} excl. VAT</td></tr>` : ""}
       <tr><td>Excl. VAT · VAT</td><td>${e.price === null ? "—" : eur(e.priceExcl) + " · " + eur(e.vat)}</td></tr>
       <tr class="big"><td>Customer sees</td><td>${e.price === null ? "On request" : eur(e.price)}</td></tr>
     </table>
@@ -251,7 +255,7 @@ function renderSettings() {
     field("Latest finish (whole job done by)", "booking.latestEnd", "time"),
     field("Start times every (min)", "booking.stepMinutes", "number", 'step="15" min="15"'),
     field("Minimum notice (hours)", "booking.leadHours", "number", 'step="1" min="0"'),
-    field("Teams working at the same time", "booking.teams", "number", 'step="1" min="1"'),
+    field("Cleaners in the team", "booking.staff", "number", 'step="1" min="1"'),
   ].join("");
   $("#business-settings").innerHTML = [
     field("Email", "business.email", "email"),
@@ -260,7 +264,9 @@ function renderSettings() {
     field("VAT number", "business.vat", "text"),
     field("Address", "business.address", "text"),
     field("Google review link", "business.reviewUrl", "url"),
+    field("IBAN (shown on invoices)", "business.iban", "text"),
   ].join("");
+  $("#team-settings").innerHTML = `<label class="field">Team members (names, separated by commas)<input type="text" data-path="team" data-type="list" value="${esc((cfg.team || []).join(", "))}" placeholder="Towfiq, Sam"></label>`;
 }
 $("#export").addEventListener("click", () => {
   const a = document.createElement("a");
@@ -288,7 +294,8 @@ const addDays = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400000).
 const intlPhone = (p) => { const d = String(p || "").replace(/\D/g, ""); return d.startsWith("06") ? "31" + d.slice(1) : d.startsWith("00") ? d.slice(2) : d; };
 
 function describeInputs(i) {
-  const p = [i.studio ? "Studio" : `${i.bedrooms} bed, ${i.living} living`, `${i.bathrooms} bath`, `${i.toilets} toilet`, `${i.m2} m²`];
+  const n = (v, one, many) => `${v ?? 0} ${(v ?? 0) === 1 ? one : many}`;
+  const p = [i.studio ? "Studio" : `${n(i.bedrooms, "bedroom", "bedrooms")}, ${n(i.living, "living room", "living rooms")}`, n(i.bathrooms, "bathroom", "bathrooms"), n(i.toilets, "toilet", "toilets"), `${i.m2} m²`];
   if (i.windows) p.push(`${i.windows} windows`);
   if (i.stairs) p.push(`${i.stairs} stairs`);
   for (const k of ["balcony", "storage", "pets"]) if (i[k]) p.push(k);
@@ -309,39 +316,10 @@ function reviewLink(b) {
   return `<a class="btn b-gold small" style="margin-top: 10px" href="https://wa.me/${intlPhone(b.phone)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">Ask for a Google review (WhatsApp)</a>`;
 }
 
-function bookingCard(b) {
-  const isBlock = b.kind === "block";
-  const meta = [
-    b.address && `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address)}" target="_blank" rel="noopener">${esc(b.address)}</a>`,
-    b.phone && `<a href="tel:${esc(b.phone)}">${esc(b.phone)}</a> (<a href="https://wa.me/${intlPhone(b.phone)}" target="_blank" rel="noopener">WhatsApp</a>)`,
-    b.email && `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>`,
-    b.price_cents != null && eur(b.price_cents / 100) + " incl. VAT",
-    b.minutes && `${Math.round(b.minutes / 6) / 10} h work, ${b.cleaners || 1} cleaner(s)`,
-  ].filter(Boolean).join(" · ");
-  return `<div class="bk ${b.kind} st-${b.status}">
-    <div class="bk-time">${toHHMM(b.start_min)}–${toHHMM(b.end_min)}</div>
-    <div>
-      <b>${isBlock ? "Blocked" : esc(b.name || "—")}</b>
-      ${b.service ? `<span class="pilltag">${SVC_LABEL[b.service]}${b.service === "regular" && b.frequency ? " · " + FREQ_LABEL[b.frequency] : ""}</span>` : ""}
-      <span class="pilltag">${b.kind === "online" ? "Online" : isBlock ? "Block" : "Added by you"}</span>
-      ${isBlock ? "" : `<span class="bk-meta"> ${esc(b.ref)}</span>`}
-      ${meta ? `<div class="bk-meta">${meta}</div>` : ""}
-      ${b.inputs ? `<div class="bk-meta">${esc(describeInputs(JSON.parse(b.inputs)))}</div>` : ""}
-      ${b.notes ? `<div class="bk-notes">${esc(b.notes)}</div>` : ""}
-      ${reviewLink(b)}
-      ${b.status === "cancelled" ? "" : `<div class="addcal">Add to calendar: <a href="${googleLink(b)}" target="_blank" rel="noopener">Google</a><a href="#" data-ics="${b.id}">iPhone / Outlook (.ics)</a></div>`}
-    </div>
-    <div class="status">
-      ${isBlock ? "" : STATUSES.map((s) => `<button type="button" data-status="${s}" data-id="${b.id}" aria-pressed="${s === b.status}">${s[0].toUpperCase() + s.slice(1)}</button>`).join("")}
-      <button type="button" class="del" data-del-booking="${b.id}">Delete</button>
-    </div>
-  </div>`;
-}
 
 let shown = []; // bookings currently on screen, for the .ics links
 let view = "week";
 let wkDay = today(); // selected day in the week view (on a phone, the only day shown)
-let wkSel = null; // selected booking id
 let calMonth = today().slice(0, 7); // "YYYY-MM"
 let calDay = today();
 
@@ -378,7 +356,7 @@ function mini(b) {
     <span class="mini-top"><b>${toHHMM(b.start_min)}–${toHHMM(b.end_min)}</b><span class="chip st-${block ? "block" : b.status}">${block ? "Blocked" : STATUS_LABEL[b.status]}</span></span>
     <span class="mini-name">${esc(block ? "Blocked time" : b.name || "—")}</span>${sub ? `<span class="mini-sub">${esc(sub)}</span>` : ""}</button>`;
 }
-const card = (b) => (phone() ? mini(b) : bookingCard(b));
+const card = mini;
 const ICON_P = { call: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>', wa: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2z"/>', route: '<path d="M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>', cal: '<path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM12 12v5M9.5 14.5h5"/>' };
 const act = (href, label, icon, extra = "") => `<a class="sh-act" href="${href}" ${extra}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_P[icon]}</svg>${label}</a>`;
 function detailHTML(b) {
@@ -413,10 +391,128 @@ function detailHTML(b) {
     ${row("Reference", esc(b.ref))}
   </section>`}
   ${b.notes ? `<section class="sh-notes"><b>${block ? "Note" : "Customer notes"}</b><span>${esc(b.notes)}</span></section>` : ""}
+  ${block ? "" : recordHTML(b)}
   ${reviewLink(b)}
   <div class="sh-foot">${!block && b.status !== "cancelled" ? `<a href="${googleLink(b)}" target="_blank" rel="noopener">Add to Google Calendar</a>` : "<span></span>"}<button type="button" class="lnk-btn del" data-del-booking="${b.id}">Delete</button></div>
   ${b.status === "pending" && !block ? `<div class="sh-cta"><button type="button" class="btn b-line-d" data-status="cancelled" data-id="${b.id}">Decline</button><button type="button" class="btn b-ink" data-status="confirmed" data-id="${b.id}">Confirm booking</button></div>` : ""}`;
 }
+// what happened at this appointment: who went, what was charged, the invoice, our notes
+const teamOf = (b) => { try { return JSON.parse(b.team || "[]"); } catch { return []; } };
+const finalCents = (b) => (b.final_cents ?? b.price_cents);
+function recordHTML(b) {
+  const team = cfg.team || [];
+  const went = teamOf(b);
+  const names = [...new Set([...team, ...went])];
+  return `<section class="card sh-rec">
+    <h3>Who went</h3>
+    ${names.length ? `<div class="pills-s">${names.map((n) => `<button type="button" class="pill-s" data-team-name="${esc(n)}" data-id="${b.id}" aria-pressed="${went.includes(n)}">${esc(n)}</button>`).join("")}</div>`
+      : `<p class="hint" style="margin: 0">Add your team members in Settings → Team.</p>`}
+  </section>
+  <section class="card sh-rec">
+    <h3>Price and invoice</h3>
+    <label class="field">Price charged (€ incl. VAT)<input type="number" step="0.01" min="0" inputmode="decimal" data-final="${b.id}" value="${finalCents(b) == null ? "" : (finalCents(b) / 100).toFixed(2)}"></label>
+    <span class="muted" style="font-size: 14px">${b.price_cents != null ? "Estimate was " + eur(b.price_cents / 100) + ". Change it if the work turned out different." : ""}</span>
+    <div class="rec-row">
+      <button type="button" class="pill-s" data-paid="${b.id}" aria-pressed="${!!b.paid}">${b.paid ? "Paid ✓" : "Mark as paid"}</button>
+      <button type="button" class="btn b-line-d small" data-invoice="${b.id}">${b.invoice_no ? "Invoice " + esc(b.invoice_no) : "Make invoice"}</button>
+    </div>
+  </section>
+  <section class="card sh-rec">
+    <h3>Our notes for this appointment</h3>
+    <textarea rows="3" data-record="${b.id}" placeholder="What was done, anything to remember next time">${esc(b.record_note || "")}</textarea>
+    <button type="button" class="btn b-ink small" data-record-save="${b.id}" style="align-self: flex-start">Save note</button>
+  </section>`;
+}
+async function patchBooking(id, data) {
+  await api(`/api/admin/bookings/${id}`, "PATCH", data);
+  const b = shown.find((x) => String(x.id) === String(id));
+  if (b) Object.assign(b, data, data.team ? { team: JSON.stringify(data.team) } : {}, "paid" in data ? { paid: data.paid ? 1 : 0 } : {});
+}
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("[data-team-name]");
+  if (t) {
+    const b = shown.find((x) => String(x.id) === t.dataset.id);
+    const went = new Set(teamOf(b));
+    went.has(t.dataset.teamName) ? went.delete(t.dataset.teamName) : went.add(t.dataset.teamName);
+    await patchBooking(b.id, { team: [...went] });
+    t.setAttribute("aria-pressed", String(went.has(t.dataset.teamName)));
+  }
+  const p = e.target.closest("[data-paid]");
+  if (p) {
+    const b = shown.find((x) => String(x.id) === p.dataset.paid);
+    await patchBooking(b.id, { paid: !b.paid });
+    p.setAttribute("aria-pressed", String(!!b.paid));
+    p.textContent = b.paid ? "Paid ✓" : "Mark as paid";
+  }
+  const r = e.target.closest("[data-record-save]");
+  if (r) {
+    await patchBooking(r.dataset.recordSave, { record_note: $(`[data-record="${r.dataset.recordSave}"]`).value });
+    r.textContent = "Saved ✓";
+    setTimeout(() => (r.textContent = "Save note"), 1500);
+  }
+  const iv = e.target.closest("[data-invoice]");
+  if (iv) {
+    const b = await api(`/api/admin/bookings/${iv.dataset.invoice}/invoice`, "POST");
+    const i = shown.findIndex((x) => String(x.id) === String(b.id));
+    if (i >= 0) shown[i] = b;
+    showInvoice(b);
+  }
+});
+document.addEventListener("change", async (e) => {
+  const f = e.target.closest("[data-final]");
+  if (f) await patchBooking(f.dataset.final, { final_cents: f.value === "" ? null : Math.round(Number(f.value) * 100) });
+});
+
+// ---------- invoice (print or save as PDF) ----------
+function showInvoice(b) {
+  const nl = b.lang !== "en";
+  const L = (n, e) => (nl ? n : e);
+  const biz = cfg.business || {};
+  const vatRate = Number(cfg.params?.vatRate ?? 0.09);
+  const total = (finalCents(b) || 0) / 100;
+  const excl = Math.round((total / (1 + vatRate)) * 100) / 100;
+  const vat = Math.round((total - excl) * 100) / 100;
+  const money = (n) => "€ " + n.toFixed(2).replace(".", nl ? "," : ".");
+  const d = (iso) => new Date(iso + "T12:00:00").toLocaleDateString(nl ? "nl-NL" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const svc = { regular: L("Reguliere schoonmaak", "Regular Cleaning"), deep: L("Dieptereiniging", "Deep Detailed Cleaning"), move: L("Verhuisschoonmaak, leeg", "Move-in/out Cleaning, empty"), move_furnished: L("Verhuisschoonmaak, gemeubileerd", "Move-in/out Cleaning, furnished") }[b.service] || L("Schoonmaak", "Cleaning");
+  $("#sheet-body").innerHTML = `<div class="no-print inv-bar">
+      <button type="button" class="sh-back" data-reopen="${b.id}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Booking</button>
+      <button type="button" class="btn b-ink small" onclick="window.print()">Print or save as PDF</button>
+    </div>
+    <article class="invoice">
+      <header class="inv-top">
+        <img src="/img/logo-dark.svg" alt="Whistle Cleaning Service" width="176" height="45">
+        <h2>${L("Factuur", "Invoice")}</h2>
+      </header>
+      <div class="inv-parties">
+        <div><b>Whistle Cleaning Service</b><br>${L("een handelsnaam van", "a trade name of")} Whistle Solutions<br>${esc(biz.address || "").replace(", ", "<br>")}<br>KvK ${esc(biz.kvk || "")}<br>${L("Btw", "VAT")} ${esc(biz.vat || "")}${biz.phone ? "<br>" + esc(biz.phone) : ""}${biz.email ? "<br>" + esc(biz.email) : ""}</div>
+        <div><b>${L("Aan", "To")}</b><br>${esc(b.name || "")}<br>${esc(b.address || "").replace(/, /g, "<br>")}${b.email ? "<br>" + esc(b.email) : ""}</div>
+      </div>
+      <dl class="inv-meta">
+        <dt>${L("Factuurnummer", "Invoice number")}</dt><dd>${esc(b.invoice_no)}</dd>
+        <dt>${L("Factuurdatum", "Invoice date")}</dt><dd>${d(b.invoice_date)}</dd>
+        <dt>${L("Datum schoonmaak", "Date of cleaning")}</dt><dd>${d(b.date)}</dd>
+        <dt>${L("Referentie", "Reference")}</dt><dd>${esc(b.ref || "")}</dd>
+      </dl>
+      <table class="inv-lines">
+        <thead><tr><th>${L("Omschrijving", "Description")}</th><th>${L("Bedrag", "Amount")}</th></tr></thead>
+        <tbody>
+          <tr><td>${esc(svc)}<br><small>${d(b.date)}, ${toHHMM(b.start_min)}–${toHHMM(b.end_min)}${b.address ? " · " + esc(b.address) : ""}</small></td><td>${money(excl)}</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td>${L("Subtotaal excl. btw", "Subtotal excl. VAT")}</td><td>${money(excl)}</td></tr>
+          <tr><td>${L("Btw", "VAT")} ${String(vatRate * 100).replace(".", nl ? "," : ".")}%</td><td>${money(vat)}</td></tr>
+          <tr class="inv-total"><td>${L("Totaal", "Total")}</td><td>${money(total)}</td></tr>
+        </tfoot>
+      </table>
+      <p class="inv-pay">${b.paid ? `<b>${L("Voldaan. Bedankt!", "Paid. Thank you!")}</b>`
+        : biz.iban ? L(`Graag binnen 14 dagen betalen op ${esc(biz.iban)} t.n.v. Whistle Solutions, onder vermelding van ${esc(b.invoice_no)}.`, `Please pay within 14 days to ${esc(biz.iban)} in the name of Whistle Solutions, quoting ${esc(b.invoice_no)}.`)
+        : L("Graag binnen 14 dagen betalen.", "Please pay within 14 days.")}</p>
+    </article>`;
+  $("#sheet").scrollTop = 0;
+}
+document.addEventListener("click", (e) => { const r = e.target.closest("[data-reopen]"); if (r) openSheet(r.dataset.reopen); });
+
 let sheetId = null;
 function openSheet(id) {
   const b = shown.find((x) => String(x.id) === String(id));
@@ -521,12 +617,11 @@ async function loadWeek() {
     $("#wk-grid").innerHTML = gantt(week, show, nowMin, fmt);
   }
   $(".wk-hint").hidden = isDay;
-  // below: on a phone the chosen day's bookings (tap to open); on a computer the chosen booking or day
-  const sel = show.find((b) => String(b.id) === String(wkSel));
+  // below: the chosen day's bookings (tap to open)
   $("#wk-dayh").hidden = phone() && !isDay;
-  $("#wk-dayh").textContent = longDate(sel && !phone() ? sel.date : wkDay);
+  $("#wk-dayh").textContent = longDate(wkDay);
   $("#wk-detail").hidden = phone() && !isDay;
-  $("#wk-detail").innerHTML = sel && !phone() ? bookingCard(sel) : dayList.length ? dayList.map(card).join("") : `<p class="hint">No bookings on this day.</p>`;
+  $("#wk-detail").innerHTML = dayList.length ? dayList.map(card).join("") : `<p class="hint">No bookings on this day.</p>`;
 }
 // computer: a row per day, hours across
 function gantt(days, show, nowMin, fmt) {
@@ -547,7 +642,7 @@ function gantt(days, show, nowMin, fmt) {
     const height = Math.max(1, lanes.length) * 42 + 10;
     const bars = placed.map(([b, lane]) => {
       const label = b.kind === "block" ? "Blocked" + (b.notes ? " · " + b.notes : "") : `${b.name || ""} · ${SVC_LABEL[b.service] || ""}`;
-      return `<button type="button" class="gbar st-${b.status} ${b.kind === "block" ? "block" : ""}" data-bar="${b.id}" aria-pressed="${String(b.id) === String(wkSel)}"
+      return `<button type="button" class="gbar st-${b.status} ${b.kind === "block" ? "block" : ""}" data-bar="${b.id}"
         style="left: ${pct(b.start_min)}%; width: ${Math.max(pct(b.end_min) - pct(b.start_min), 1.5)}%; top: ${6 + lane * 42}px"
         title="${toHHMM(b.start_min)}–${toHHMM(b.end_min)} ${esc(label)}">${toHHMM(b.start_min)} ${esc(label)}</button>`;
     }).join("");
@@ -593,7 +688,7 @@ function dayColumn(list, nowMin) {
   const blocks = placed.map(([b, lane]) => {
     const label = b.kind === "block" ? "Blocked" + (b.notes ? " · " + b.notes : "") : `${b.name || ""}`;
     const sub = b.kind === "block" ? "" : `<small>${SVC_LABEL[b.service] || ""}</small>`;
-    return `<button type="button" class="gbar vbarb st-${b.status} ${b.kind === "block" ? "block" : ""}" data-bar="${b.id}" aria-pressed="${String(b.id) === String(wkSel)}"
+    return `<button type="button" class="gbar vbarb st-${b.status} ${b.kind === "block" ? "block" : ""}" data-bar="${b.id}"
       style="top: ${y(b.start_min)}px; height: ${Math.max(y(b.end_min) - y(b.start_min) - 3, 22)}px; left: calc(52px + (100% - 56px) * ${lane / n}); width: calc((100% - 56px) / ${n} - 4px)">
       <b>${toHHMM(b.start_min)}–${toHHMM(b.end_min)}</b> ${esc(label)}${sub}</button>`;
   }).join("");
@@ -601,19 +696,18 @@ function dayColumn(list, nowMin) {
   return `<div class="vday" style="height: ${y(T1) + 8}px">${lines.join("")}${blocks}${now}</div>`;
 }
 
-const moveWeek = (n) => { wkDay = addDays(wkDay, view === "day" ? n : n * 7); wkSel = null; loadWeek(); };
+const moveWeek = (n) => { wkDay = addDays(wkDay, view === "day" ? n : n * 7); loadWeek(); };
 $("#wk-prev").addEventListener("click", () => moveWeek(-1));
 $("#wk-next").addEventListener("click", () => moveWeek(1));
-$("#wk-today").addEventListener("click", () => { wkDay = today(); wkSel = null; loadWeek(); });
+$("#wk-today").addEventListener("click", () => { wkDay = today(); loadWeek(); });
 $("#wk-grid").addEventListener("click", (e) => {
   const dv = e.target.closest("[data-dayview]");
   if (dv) { wkDay = dv.dataset.dayview; $('#b-view [data-view="day"]').click(); return; }
   const bar = e.target.closest("[data-bar]");
-  if (bar && phone()) { openSheet(bar.dataset.bar); return; }
+  if (bar) { openSheet(bar.dataset.bar); return; }
   const day = e.target.closest("[data-wkday]");
   if (day && view === "day") { wkDay = day.dataset.wkday; loadWeek(); return; }
-  if (bar) { wkSel = bar.dataset.bar; wkDay = shown.find((b) => String(b.id) === wkSel)?.date || wkDay; }
-  else if (day) { wkDay = day.dataset.wkday; wkSel = null; }
+  if (day) wkDay = day.dataset.wkday;
   else return;
   loadWeek().then(() => $("#wk-dayh").scrollIntoView({ behavior: "smooth", block: "start" }));
 });
@@ -747,6 +841,8 @@ async function loadPhotos() {
   $("#photos-site").innerHTML = SITE_PHOTOS.map(([s, l, h]) => photoCard(s, l, h, false)).join("");
   $("#photos-ba").innerHTML = ["regular", "deep", "move"].map((svc) => `<div class="ba-row"><b>${SVC_LABEL[svc].replace(", empty", "")}</b>
     ${photoCard(`ba-${svc}-before`, "Before", "", true)}${photoCard(`ba-${svc}-after`, "After", "", true)}</div>`).join("");
+  $("#photos-gal").innerHTML = ["regular", "deep", "move"].map((svc) => `<div class="gal-row"><b>${SVC_LABEL[svc].replace(", empty", "")}</b>
+    <div class="gal-grid">${[1, 2, 3, 4, 5, 6].map((n) => photoCard(`gal-${svc}-${n}`, "Photo " + n, "", true)).join("")}</div></div>`).join("");
 }
 
 document.addEventListener("change", async (e) => {
@@ -769,6 +865,93 @@ document.addEventListener("click", async (e) => {
   await api(`/api/admin/photos/${b.dataset.delPhoto}`, "DELETE");
   loadPhotos();
 });
+
+// ---------- customers ----------
+// One customer per phone number (or email when there is no phone), built from all their bookings.
+let customers = [];
+const custKey = (b) => { const d = String(b.phone || "").replace(/\D/g, "").replace(/^0031|^31/, "0"); return d.length >= 9 ? "p" + d : b.email ? "e" + b.email.toLowerCase() : "n" + (b.name || "").toLowerCase(); };
+async function loadCustomers() {
+  const { bookings } = await api("/api/admin/bookings?from=2000-01-01&to=9999-12-31");
+  shown = bookings;
+  const map = new Map();
+  for (const b of bookings.filter((x) => x.kind !== "block").sort((a, b) => (a.date + a.start_min).localeCompare(b.date + b.start_min))) {
+    const k = custKey(b);
+    const c = map.get(k) || { key: k, bookings: [] };
+    c.bookings.push(b);
+    Object.assign(c, { name: b.name || c.name, phone: b.phone || c.phone, email: b.email || c.email, address: b.address || c.address });
+    map.set(k, c);
+  }
+  customers = [...map.values()].map((c) => {
+    const live = c.bookings.filter((b) => b.status !== "cancelled");
+    const done = live.filter((b) => b.status === "done");
+    return { ...c, done: done.length, count: live.length, spent: done.reduce((n, b) => n + (finalCents(b) || 0), 0) / 100,
+      next: live.find((b) => b.date >= today() && b.status !== "done")?.date, last: done.at(-1)?.date, first: c.bookings[0]?.date };
+  }).sort((a, b) => (a.next || "9999").localeCompare(b.next || "9999") || (b.last || "").localeCompare(a.last || ""));
+  renderCustomers();
+}
+const shortDate = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+function renderCustomers() {
+  const q = $("#c-search").value.trim().toLowerCase();
+  const list = customers.filter((c) => !q || [c.name, c.phone, c.email, c.address].join(" ").toLowerCase().includes(q));
+  $("#c-sum").textContent = `${customers.length} customer${customers.length === 1 ? "" : "s"} · ${eur(customers.reduce((n, c) => n + c.spent, 0))} from finished cleans`;
+  $("#c-list").innerHTML = list.length ? list.map((c) => `<button type="button" class="cust" data-cust="${esc(c.key)}">
+      <span class="cust-main"><b>${esc(c.name || "—")}</b><span class="muted">${esc([c.phone, area(c)].filter(Boolean).join(" · "))}</span></span>
+      <span class="cust-side"><span>${c.count} appointment${c.count === 1 ? "" : "s"}</span><small>${c.next ? "Next " + shortDate(c.next) : c.last ? "Last " + shortDate(c.last) : ""}</small></span>
+    </button>`).join("") : `<p class="hint">${q ? "No customer matches." : "No customers yet. They appear here after their first booking."}</p>`;
+}
+function showCustomer(key) {
+  const c = customers.find((x) => x.key === key);
+  if (!c) return;
+  const maps = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` : "";
+  const appts = [...c.bookings].reverse().map((b) => {
+    const went = teamOf(b);
+    const extra = [went.length ? "Went: " + went.join(", ") : "", b.invoice_no ? `Invoice ${b.invoice_no}${b.paid ? " · paid" : ""}` : "", finalCents(b) != null ? eur(finalCents(b) / 100) : ""].filter(Boolean).join(" · ");
+    return `<button type="button" class="mini st-${b.status}" data-open="${b.id}">
+      <span class="mini-top"><b>${shortDate(b.date)} · ${toHHMM(b.start_min)}</b><span class="chip st-${b.status}">${STATUS_LABEL[b.status]}</span></span>
+      <span class="mini-name">${esc(SVC_LABEL[b.service] || "Cleaning")}</span>
+      ${extra ? `<span class="mini-sub">${esc(extra)}</span>` : ""}
+      ${b.record_note ? `<span class="mini-note">${esc(b.record_note)}</span>` : ""}</button>`;
+  }).join("");
+  $("#sheet-body").innerHTML = `<button type="button" class="sh-back" data-close><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Customers</button>
+    <section class="card sh-head"><h2 class="sh-time" style="font-size: 32px">${esc(c.name || "—")}</h2><span class="muted">Customer since ${shortDate(c.first)}</span></section>
+    <div class="sh-acts">
+      ${c.phone ? act("tel:" + esc(c.phone), "Call", "call") + act("https://wa.me/" + intlPhone(c.phone), "WhatsApp", "wa", 'target="_blank" rel="noopener"') : ""}
+      ${maps ? act(maps, "Route", "route", 'target="_blank" rel="noopener"') : ""}
+    </div>
+    <section class="card sh-rows">
+      <div class="sh-row"><span>Phone</span><span>${c.phone ? `<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : "—"}</span></div>
+      <div class="sh-row"><span>Email</span><span>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : "—"}</span></div>
+      <div class="sh-row"><span>Address</span><span>${esc(c.address || "—")}</span></div>
+    </section>
+    <div class="cust-stats">
+      <div><b>${c.count}</b><span>Appointments</span></div><div><b>${c.done}</b><span>Finished</span></div><div><b>${eur(c.spent)}</b><span>Charged</span></div>
+    </div>
+    <h3 class="dayh" style="margin: 8px 0 0">Appointments</h3>
+    ${appts}`;
+  $("#sheet").hidden = false;
+  document.body.classList.add("noscroll");
+  $("#sheet").scrollTop = 0;
+}
+$("#c-search").addEventListener("input", renderCustomers);
+document.addEventListener("click", (e) => { const c = e.target.closest("[data-cust]"); if (c) showCustomer(c.dataset.cust); });
+
+// ---------- price checks: who used the calculator, and whether they booked ----------
+const FREQ_SHORT = { oneoff: "once", weekly: "weekly", biweekly: "every 2 weeks", fourweekly: "every 4 weeks" };
+async function loadPriceChecks() {
+  const { estimates } = await api("/api/admin/estimates?days=" + vDays);
+  const rows = estimates.map((r) => ({ ...r, i: JSON.parse(r.inputs || "{}"), o: JSON.parse(r.result || "{}") }));
+  const booked = rows.filter((r) => r.booked_ref).length;
+  const people = new Set(rows.map((r) => r.day + r.vid)).size;
+  $("#pc-sum").textContent = `${rows.length} price check${rows.length === 1 ? "" : "s"} by ${people} visitor${people === 1 ? "" : "s"} in the last ${vDays} days · ${booked} became a booking.`;
+  const list = $("#pc-only").checked ? rows.filter((r) => !r.booked_ref) : rows;
+  $("#pc-list").innerHTML = list.length ? list.map((r) => `<div class="pc">
+      <div class="pc-top"><b>${new Date(r.ts).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" })}</b>
+        <span class="chip ${r.booked_ref ? "st-confirmed" : ""}">${r.booked_ref ? "Booked " + esc(r.booked_ref) : "Not booked"}</span></div>
+      <div><b>${esc(SVC_LABEL[r.i.service] || "")}</b>${r.i.service === "regular" ? " · " + FREQ_SHORT[r.i.frequency] : ""} → <b>${r.o.price == null ? "price on request" : eur(r.o.price)}</b>${r.o.discountPct ? ` (${r.o.discountPct}% off)` : ""}, ${Math.round((r.o.billableMinutes || 0) / 6) / 10} h work, ${r.o.cleaners} cleaner${r.o.cleaners > 1 ? "s" : ""}</div>
+      <div class="muted">${esc(describeInputs(r.i))}</div>
+    </div>`).join("") : `<p class="hint" style="margin: 0">Nothing here yet.</p>`;
+}
+$("#pc-only").addEventListener("change", loadPriceChecks);
 
 // ---------- visitors ----------
 let vDays = 30;
@@ -800,6 +983,7 @@ async function loadVisitors() {
   const rows = (list, key, empty) => list.length ? list.map((r) => `<div class="vrow"><span>${esc(r[key])}</span><b>${nf(r.visitors)}</b></div>`).join("") : `<p class="hint" style="margin: 0">${empty}</p>`;
   $("#v-pages").innerHTML = rows(v.pages, "path", "No visits yet.");
   $("#v-refs").innerHTML = rows(v.refs, "ref", "No visitors from other sites yet. Direct visits and typed addresses are not listed here.");
+  loadPriceChecks();
   $("#v-owner").textContent = localStorage.getItem("wc-owner") === "1" ? "✓ This device is not counted." : "This device is counted.";
 }
 $$("#v-range button").forEach((b) => b.addEventListener("click", () => {

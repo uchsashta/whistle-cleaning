@@ -19,26 +19,12 @@ export const DEFAULT_CONFIG = {
   {
    "id": "S2",
    "area": "setup",
-   "en": "Final check and photos",
-   "nl": "Eindcontrole en foto's",
+   "en": "Final check",
+   "nl": "Eindcontrole",
    "min": 5,
    "in": {
     "regular": 1,
     "deep": 1,
-    "move": 1,
-    "move_furnished": 1
-   },
-   "unit": "job"
-  },
-  {
-   "id": "S3",
-   "area": "setup",
-   "en": "Photo report for landlord/tenant",
-   "nl": "Fotorapport voor verhuurder/huurder",
-   "min": 5,
-   "in": {
-    "regular": 0,
-    "deep": 0,
     "move": 1,
     "move_furnished": 1
    },
@@ -203,12 +189,12 @@ export const DEFAULT_CONFIG = {
    "area": "kitchen",
    "en": "Inside microwave",
    "nl": "Binnenkant magnetron",
-   "min": 3,
+   "min": 20,
    "in": {
     "regular": 0,
-    "deep": 1,
-    "move": 1,
-    "move_furnished": 1
+    "deep": 0,
+    "move": 0,
+    "move_furnished": 0
    },
    "unit": "kitchen"
   },
@@ -323,6 +309,20 @@ export const DEFAULT_CONFIG = {
     "move_furnished": 1
    },
    "unit": "kitchen"
+  },
+  {
+   "id": "K21",
+   "area": "kitchen",
+   "en": "Inside tumble dryer: drum, door seal and lint filter",
+   "nl": "Binnenkant wasdroger: trommel, deurrubber en pluizenfilter",
+   "min": 15,
+   "in": {
+    "regular": 0,
+    "deep": 0,
+    "move": 0,
+    "move_furnished": 0
+   },
+   "unit": "job"
   },
   {
    "id": "B1",
@@ -1309,22 +1309,24 @@ export const DEFAULT_CONFIG = {
   { "key": "fridge", "taskId": "K18", "per": "kitchen", "en": "Inside fridge & freezer", "nl": "Binnenkant koelkast en vriezer" },
   { "key": "microwave", "taskId": "K12", "per": "kitchen", "en": "Inside the microwave", "nl": "Binnenkant magnetron" },
   { "key": "dishwasher", "taskId": "K19", "per": "kitchen", "en": "Inside the dishwasher", "nl": "Binnenkant vaatwasser" },
+  { "key": "dryer", "taskId": "K21", "per": "job", "en": "Inside the tumble dryer", "nl": "Binnenkant wasdroger" },
   { "key": "cabinets", "taskId": "K16", "per": "kitchen", "en": "Inside kitchen cupboards", "nl": "In keukenkastjes" },
   { "key": "wardrobes", "taskId": "BR13", "per": "bedroom", "en": "Inside wardrobes", "nl": "In kledingkasten" }
  ],
  "services": {
-  "regular": { "cleaners": 1, "minHours": 2, "rates": { "oneoff": 25, "weekly": 25, "biweekly": 25, "fourweekly": 25 } },
+  "regular": { "cleaners": 1, "minHours": 3, "rate": 25 },
   "deep": { "cleaners": 2, "minHours": 3, "rate": 25 },
   "move": { "cleaners": 2, "minHours": 3, "rate": 25 },
   "move_furnished": { "cleaners": 2, "minHours": 3, "rate": 25 }
  },
+ "discounts": { "weekly": 10, "biweekly": 7.5, "fourweekly": 5 },
  "booking": {
   "open": "07:00",
   "close": "22:00",
   "latestEnd": "22:30",
   "stepMinutes": 30,
   "leadHours": 24,
-  "teams": 1,
+  "staff": 2,
   "maxDaysAhead": 90
  },
  "business": {
@@ -1333,6 +1335,8 @@ export const DEFAULT_CONFIG = {
   "kvk": "94796882",
   "vat": "NL005108893B73",
   "address": "Pieter Calandlaan 554, 1060 TV Amsterdam",
-  "reviewUrl": ""
- }
+  "reviewUrl": "",
+  "iban": ""
+ },
+ "team": []
 };

@@ -91,6 +91,31 @@ document.addEventListener("click", (e) => {
 applyText();
 fillBusiness();
 
+// gallery photos open full screen; tap or Escape closes
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[data-lightbox]");
+  if (!a) return;
+  e.preventDefault();
+  const box = document.createElement("div");
+  box.className = "lightbox";
+  box.innerHTML = `<img src="${a.getAttribute("href")}" alt="${a.querySelector("img")?.alt || ""}"><button type="button" aria-label="${lang === "en" ? "Close" : "Sluiten"}">×</button>`;
+  const close = () => { box.remove(); document.removeEventListener("keydown", esc); };
+  const esc = (k) => { if (k.key === "Escape") close(); };
+  box.addEventListener("click", close);
+  document.addEventListener("keydown", esc);
+  document.body.append(box);
+});
+
+// before/after photo sliders: drag to compare
+document.addEventListener("input", (e) => {
+  const ba = e.target.closest(".ba");
+  if (!ba || e.target.type !== "range") return;
+  const v = Number(e.target.value);
+  ba.querySelector(".before").style.clipPath = `inset(0 ${100 - v}% 0 0)`;
+  ba.querySelector(".line").style.left = v + "%";
+  ba.querySelector(".knob").style.left = v + "%";
+});
+
 // Count this visit (no cookies). Devices where the owner opened Studio are not counted.
 try {
   if (localStorage.getItem("wc-owner") !== "1") {

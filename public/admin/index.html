@@ -34,6 +34,7 @@
         <button type="button" class="pend-pill phone-only" id="pend-pill" hidden></button>
         <nav class="stabs" role="tablist" aria-label="Studio">
           <button type="button" role="tab" data-tab="bookings" aria-selected="true">Bookings <span class="count" id="pending-count" hidden></span></button>
+          <button type="button" role="tab" data-tab="customers" aria-selected="false">Customers</button>
           <button type="button" role="tab" data-tab="visitors" aria-selected="false">Visitors</button>
           <button type="button" role="tab" data-tab="calc" aria-selected="false">Calculator</button>
           <button type="button" role="tab" data-tab="photos" aria-selected="false">Photos</button>
@@ -122,6 +123,16 @@
       <button type="button" class="fab phone-only" id="fab" aria-label="Add a booking or block time"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2C811" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
     </main>
 
+    <!-- CUSTOMERS -->
+    <main class="wrap spanel" data-panel="customers" hidden>
+      <div class="head">
+        <h1>Customers</h1>
+        <label class="field c-search">Search<input type="search" id="c-search" placeholder="Name, phone, email or street"></label>
+      </div>
+      <p class="hint" id="c-sum"></p>
+      <div id="c-list"></div>
+    </main>
+
     <!-- VISITORS -->
     <main class="wrap spanel" data-panel="visitors" hidden>
       <div class="head">
@@ -142,6 +153,11 @@
         <div class="card"><h2 class="h2" style="margin: 0">Where visitors came from</h2><div id="v-refs"></div></div>
       </div>
       <div class="card" style="margin-top: 16px">
+        <div class="pc-head"><h2 class="h2" style="margin: 0">Price checks</h2><label class="check"><input type="checkbox" id="pc-only" checked><span>Only without a booking</span></label></div>
+        <p class="hint" style="margin: 0" id="pc-sum"></p>
+        <div id="pc-list"></div>
+      </div>
+      <div class="card" style="margin-top: 16px">
         <h2 class="h2" style="margin: 0">Your own visits</h2>
         <p class="hint" style="margin: 0">Your visits are not counted on any phone or computer where you have opened Studio. Open Studio once on each device you use. This works per browser.</p>
         <p style="margin: 0; font-weight: 600" id="v-owner"></p>
@@ -158,6 +174,10 @@
           <h2 class="h2">Hourly rates (€ excl. VAT)</h2>
           <p class="hint">Customers see prices incl. VAT. Leave a rate empty to show “price on request”.</p>
           <div class="grid3" id="rates"></div>
+
+          <h2 class="h2">Discounts for regular cleaning</h2>
+          <p class="hint">Taken off the price when a customer books regular cleaning on a schedule. Once-only bookings get no discount.</p>
+          <div class="grid3" id="discounts"></div>
 
           <h2 class="h2">Per service</h2>
           <div class="tbl-wrap"><table class="tbl" id="svc-table"></table></div>
@@ -196,6 +216,9 @@
       <h2 class="h2">Before and after (Services page)</h2>
       <p class="hint">Take both photos from the same spot so the slider lines up. A service shows the slider only when it has both.</p>
       <div id="photos-ba"></div>
+      <h2 class="h2">Photo gallery (service pages)</h2>
+      <p class="hint">Up to 6 photos per service. They show as a gallery on that service's page, in this order.</p>
+      <div id="photos-gal"></div>
     </main>
 
     <!-- SETTINGS -->
@@ -205,6 +228,9 @@
       <div class="grid3" id="booking-settings"></div>
       <h2 class="h2">Business details (website footer)</h2>
       <div class="grid3" id="business-settings"></div>
+      <h2 class="h2">Team</h2>
+      <p class="hint">Their names appear on each booking, so you can tick who went.</p>
+      <div class="grid3" id="team-settings"></div>
       <h2 class="h2">All bookings in your phone calendar</h2>
       <div class="card">
         
@@ -227,6 +253,7 @@
 
     <nav class="tabbar phone-only" aria-label="Studio">
       <button type="button" data-tab="bookings" aria-current="page"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>Bookings</button>
+      <button type="button" data-tab="customers" aria-current="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"/><circle cx="10" cy="8" r="3.2"/><path d="M20 19v-1.5a3.5 3.5 0 0 0-2.6-3.4M15.5 4.7a3.2 3.2 0 0 1 0 6.6"/></svg>Customers</button>
       <button type="button" data-tab="visitors" aria-current="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg>Visitors</button>
       <button type="button" data-tab="calc" aria-current="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg>Calculator</button>
       <button type="button" data-tab="photos" aria-current="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4"/><circle cx="15.5" cy="9" r="1.5"/></svg>Photos</button>

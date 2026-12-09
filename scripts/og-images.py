@@ -20,10 +20,14 @@ subprocess.run(["rsvg-convert", "-h", "52", os.path.join(ROOT, "public/img/logo-
 logo = Image.open(logo_png).convert("RGBA")
 pages = json.loads(subprocess.check_output(["node", os.path.join(ROOT, "scripts/og-text.mjs")]))
 
-def cover(img, w, h):
+# where the cleaner stands in each photo (0 = left edge, 1 = right edge), so the crop keeps them in view
+FOCUS = {"hero": 0.63, "deep": 0.41, "move": 0.36, "regular": 0.62}
+
+def cover(img, w, h, focus=0.5):
     s = max(w / img.width, h / img.height)
     img = img.resize((round(img.width * s), round(img.height * s)), Image.LANCZOS)
-    x, y = (img.width - w) // 2, (img.height - h) // 2
+    x = min(max(round(img.width * focus - w / 2), 0), img.width - w)
+    y = (img.height - h) // 2
     return img.crop((x, y, x + w, y + h))
 
 def fit_title(d, text, width, max_lines=3):
@@ -40,7 +44,7 @@ for p in pages:
     t = TEXT[p["lang"]]
     im = Image.new("RGB", (W, H), INK)
     # photo on the right, with a yellow edge
-    photo = cover(Image.open(os.path.join(ROOT, "public/img", p["img"] + ".jpg")).convert("RGB"), 470, H)
+    photo = cover(Image.open(os.path.join(ROOT, "public/img", p["img"] + ".jpg")).convert("RGB"), 470, H, FOCUS.get(p["img"], 0.5))
     im.paste(photo, (W - 470, 0))
     d = ImageDraw.Draw(im)
     d.rectangle([W - 470 - 10, 0, W - 470, H], fill=SUN)
@@ -65,6 +69,29 @@ for p in pages:
             facts = facts[:-1]; continue
         break
     d.text((x, y), line, font=f(BODY, fs), fill=GREY)
+    # the offer, as a sticker on the photo
+    if p.get("offer"):
+        of = f(BTN, 22)
+        words = p["offer"].split(" ")
+        lines, cur = [], ""
+        for w in words:  # two lines at most, about 18 characters wide
+            if len(cur + " " + w) > 18 and cur: lines.append(cur); cur = w
+            else: cur = (cur + " " + w).strip()
+        lines.append(cur)
+        bw2 = int(max(of.getlength(l) for l in lines)) + 44
+        bh2 = 26 * len(lines) + 34
+        bx, byy = W - 36 - bw2, H - 52 - bh2
+        sticker = Image.new("RGBA", (bw2, bh2), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(sticker)
+        sd.rounded_rectangle([0, 0, bw2 - 1, bh2 - 1], radius=14, fill=SUN + (255,))
+        for k, l in enumerate(lines):
+            sd.text((22, 15 + 26 * k), l, font=of, fill=INK)
+        sticker = sticker.rotate(4, resample=Image.BICUBIC, expand=True)
+        shadow = Image.new("RGBA", sticker.size, (0, 0, 0, 0))
+        shadow.paste((0, 0, 0, 90), (0, 0), sticker)
+        shadow = shadow.filter(ImageFilter.GaussianBlur(8))
+        im.paste(shadow, (bx + 4, byy + 8), shadow)
+        im.paste(sticker, (bx, byy), sticker)
     # button + area at the bottom
     by = H - 56 - 60
     bf = f(BTN, 24)

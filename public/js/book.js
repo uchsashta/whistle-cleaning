@@ -7,6 +7,7 @@ if (est && (!est.token || Date.now() - (est.at || 0) > 7 * 86400e3)) est = null;
 
 let cfg = null;
 let days = [];
+let firstOpen = ""; // days before this one are shown as fully booked (minimum notice from Studio)
 let day = null, time = null;
 let slots = null; // free start times for the chosen day
 let all = []; // every start time the job could fit in that day
@@ -27,9 +28,10 @@ function svcName() {
 
 function buildDays() {
   const lead = (cfg?.booking?.leadHours ?? 24) * 3600e3;
-  const first = new Date(Date.now() + lead);
-  days = Array.from({ length: Math.min(28, cfg?.booking?.maxDaysAhead ?? 21) }, (_, i) => iso(new Date(first.getTime() + i * 86400e3)));
-  if (!day) day = days[0];
+  firstOpen = iso(new Date(Date.now() + lead));
+  // start today, so the days inside the notice period show as fully booked
+  days = Array.from({ length: Math.min(28, cfg?.booking?.maxDaysAhead ?? 21) }, (_, i) => iso(new Date(Date.now() + i * 86400e3)));
+  if (!day) day = firstOpen;
 }
 
 function renderSummary() {
@@ -43,6 +45,7 @@ function renderPick() {
     const dt = new Date(d + "T12:00:00");
     const wd = dt.toLocaleDateString(loc(), { weekday: "short" }).replace(".", "").toUpperCase();
     const mon = dt.toLocaleDateString(loc(), { month: "short" }).replace(".", "");
+    if (d < firstOpen) return `<button type="button" class="day full" disabled aria-label="${esc(dayLabel(d))}: ${esc(T("book.full"))}"><small>${esc(wd)}</small><b>${dt.getDate()}</b><small>${esc(T("book.fullShort"))}</small></button>`;
     return `<button type="button" class="day" data-day="${d}" aria-pressed="${d === day}"><small>${esc(wd)}</small><b>${dt.getDate()}</b><small>${esc(mon)}</small></button>`;
   }).join("");
   $("#start-on").textContent = T("book.startOn", { day: dayLabel(day) });
@@ -70,7 +73,7 @@ async function loadSlots(findFirst = false) {
     slots = r.slots;
     all = r.all;
     // first visit: jump to the first day that still has times
-    if (findFirst && !slots.length && days.indexOf(day) < 6) { day = days[days.indexOf(day) + 1]; return loadSlots(true); }
+    if (findFirst && !slots.length && days.indexOf(day) < days.indexOf(firstOpen) + 6) { day = days[days.indexOf(day) + 1]; return loadSlots(true); }
   } catch {
     slots = [];
   }
@@ -126,7 +129,7 @@ async function submit() {
   const street = addr ? addr.street : f.street.value.trim();
   const city = addr ? addr.city : f.city.value.trim();
   const pc = f.postcode.value.trim().toUpperCase();
-  if (!f.name.value.trim() || !f.phone.value.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.value.trim()) || !pc || !nr || !street || !city || !f.consent.checked) {
+  if (f.name.value.trim().length < 2 || f.phone.value.replace(/\D/g, "").length < 9 || !/^[1-9][0-9]{3}[A-Z]{2}$/.test(pc.replace(/\s/g, "")) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.value.trim()) || !pc || !nr || !street || !city || !f.consent.checked) {
     err.textContent = T("book.missing");
     err.hidden = false;
     return;

@@ -62,17 +62,18 @@ const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || "") && !Number.isNaN(Date.
 
 async function dayBookings(env, date) {
   const { results } = await env.DB.prepare(
-    "SELECT start_min, end_min FROM bookings WHERE date = ? AND status != 'cancelled'"
+    "SELECT start_min, end_min, kind, cleaners FROM bookings WHERE date = ? AND status != 'cancelled'"
   ).bind(date).all();
   return results || [];
 }
 
-function freeSlots(cfg, date, duration, busy) {
+function freeSlots(cfg, date, duration, busy, need = 1) {
   const b = cfg.booking;
   // close = last possible start; latestEnd = every job must be finished by then (after splitting over cleaners)
   const open = toMin(b.open), lastStart = toMin(b.close), latestEnd = toMin(b.latestEnd || b.close);
   const step = Math.max(15, Number(b.stepMinutes) || 30);
-  const teams = Math.max(1, Number(b.teams) || 1);
+  const staff = Math.max(1, Number(b.staff) || 1); // cleaners in the team
+  const uses = (x) => (x.kind === "block" ? staff : Math.max(1, Number(x.cleaners) || 1)); // a block takes everyone
   const now = amsterdamNow();
   const ahead = daysBetween(now.date, date);
   if (ahead < 0 || ahead > (Number(b.maxDaysAhead) || 90)) return [];
@@ -81,11 +82,11 @@ function freeSlots(cfg, date, duration, busy) {
   for (let s = open; s <= lastStart && s + duration <= latestEnd; s += step) {
     if (ahead * 1440 + s < earliestAbs) continue;
     const e = s + duration;
-    // capacity: at every moment the number of overlapping jobs must stay below `teams`
+    // capacity: at every moment, cleaners busy on other jobs plus this job's cleaners must fit in the team
     const overlapping = busy.filter((x) => x.start_min < e && x.end_min > s);
     const checkpoints = [s, ...overlapping.map((x) => x.start_min).filter((t) => t > s && t < e)];
     const ok = checkpoints.every(
-      (t) => overlapping.filter((y) => y.start_min <= t && y.end_min > t).length < teams
+      (t) => overlapping.filter((y) => y.start_min <= t && y.end_min > t).reduce((n, y) => n + uses(y), 0) + need <= staff
     );
     if (ok) slots.push(toHHMM(s));
   }
@@ -109,7 +110,7 @@ function publicConfig(cfg, photos) {
   return {
     business: { phone: b.phone, email: b.email, kvk: b.kvk, vat: b.vat, address: b.address },
     booking: { latestEnd: cfg.booking.latestEnd || cfg.booking.close, leadHours: cfg.booking.leadHours, maxDaysAhead: cfg.booking.maxDaysAhead },
-    rate: rateFor(cfg, "deep", "oneoff") ?? rateFor(cfg, "regular", "oneoff"),
+    rate: rateFor(cfg, "regular") ?? rateFor(cfg, "deep"),
     addons: (cfg.addons || []).map((a) => ({ key: a.key, taskId: a.taskId, en: a.en, nl: a.nl })),
     included: Object.fromEntries(SERVICES.map((s) => [s, cfg.tasks.filter((t) => t.in?.[s]).map((t) => t.id)])),
     minHours: Object.fromEntries(SERVICES.map((s) => [s, cfg.services?.[s]?.minHours ?? 0])),
@@ -123,6 +124,8 @@ function customerEstimate(e) {
     cleaners: e.cleaners,
     onSiteMinutes: e.onSiteMinutes,
     priceExcl: e.priceExcl,
+    discountPct: e.discountPct,
+    discountExcl: e.discountExcl,
     vat: e.vat,
     vatRate: e.vatRate,
     price: e.price,
@@ -156,7 +159,9 @@ const tokenText = (e) => JSON.stringify([e.inputs, e.price, e.onSiteMinutes]);
 
 // ---------- photos (uploaded in Studio, stored in D1) ----------
 export const PHOTO_SLOTS = ["hero", "why", "regular", "deep", "move",
-  "ba-regular-before", "ba-regular-after", "ba-deep-before", "ba-deep-after", "ba-move-before", "ba-move-after"];
+  "ba-regular-before", "ba-regular-after", "ba-deep-before", "ba-deep-after", "ba-move-before", "ba-move-after",
+  // photo gallery on each service page, up to 6 per service
+  ...["regular", "deep", "move"].flatMap((s) => [1, 2, 3, 4, 5, 6].map((n) => `gal-${s}-${n}`))];
 async function photoVersions(env) {
   try {
     const { results } = await env.DB.prepare("SELECT slot, updated_at FROM photos").all();
@@ -194,6 +199,7 @@ const newRef = () => "WC-" + crypto.randomUUID().replace(/-/g, "").slice(0, 6).t
 // ---------- visitors: counted without cookies ----------
 // Each visitor gets a code made from the day, their IP address and browser, run through a one-way hash with a secret.
 // The code changes every day and the IP address itself is never stored, so people cannot be followed across days.
+const visitorId = async (env, day, ip, ua) => (await hmac(env, `visit|${day}|${ip}|${ua}`)).slice(0, 16);
 const amsDay = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(d);
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|lighthouse|monitor|curl|wget|python|node-fetch/i;
 const VISITS_TABLE = "CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, vid TEXT NOT NULL, path TEXT NOT NULL, ref TEXT, lang TEXT, ts INTEGER NOT NULL)";
@@ -202,7 +208,7 @@ async function countVisit(request, env, body) {
   if (!ua || BOT.test(ua)) return;
   const day = amsDay();
   const ip = request.headers.get("cf-connecting-ip") || "";
-  const vid = (await hmac(env, `visit|${day}|${ip}|${ua}`)).slice(0, 16);
+  const vid = await visitorId(env, day, ip, ua);
   const path = clean(body.path, 200) || "/";
   let ref = null;
   try { const h = new URL(body.ref).hostname.replace(/^www\./, ""); if (h && !h.endsWith("whistlesolutions.nl")) ref = h; } catch {}
@@ -225,10 +231,46 @@ async function visitStats(env, days) {
   }
 }
 
+// ---------- tables added after launch ----------
+// The Worker adds them itself, so nothing has to be run by hand on the live database.
+const BOOKING_COLUMNS = {
+  team: "TEXT", // JSON list of the team members who went
+  record_note: "TEXT", // our own note for this appointment
+  final_cents: "INTEGER", // price charged, incl. VAT (estimate until changed)
+  invoice_no: "TEXT",
+  invoice_date: "TEXT",
+  paid: "INTEGER",
+  estimate_token: "TEXT", // links a booking to the price check it came from
+};
+let schemaReady = false;
+async function ensureSchema(env) {
+  if (schemaReady) return;
+  const { results } = await env.DB.prepare("PRAGMA table_info(bookings)").all();
+  const have = new Set((results || []).map((r) => r.name));
+  for (const [col, type] of Object.entries(BOOKING_COLUMNS)) {
+    if (!have.has(col)) await env.DB.prepare(`ALTER TABLE bookings ADD COLUMN ${col} ${type}`).run();
+  }
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS estimates (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, day TEXT NOT NULL, vid TEXT, inputs TEXT, result TEXT, token TEXT, booked_ref TEXT)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_estimates_day ON estimates(day)").run();
+  schemaReady = true;
+}
+
+// A price check from the calculator, kept so Studio can show who checked a price but did not book.
+async function logEstimate(request, env, e, token) {
+  const ua = request.headers.get("user-agent") || "";
+  if (!ua || BOT.test(ua)) return;
+  const day = amsDay();
+  const vid = await visitorId(env, day, request.headers.get("cf-connecting-ip") || "", ua);
+  const result = { price: e.price, priceExcl: e.priceExcl, discountPct: e.discountPct, workMinutes: e.workMinutes, billableMinutes: e.billableMinutes, onSiteMinutes: e.onSiteMinutes, cleaners: e.cleaners };
+  await env.DB.prepare("INSERT INTO estimates (id, ts, day, vid, inputs, result, token) VALUES (?,?,?,?,?,?,?)")
+    .bind(crypto.randomUUID(), Date.now(), day, vid, JSON.stringify(e.inputs), JSON.stringify(result), token).run();
+}
+
 // ---------- API ----------
 async function api(request, env, url) {
   const path = url.pathname.replace(/\/+$/, "");
   const method = request.method;
+  await ensureSchema(env);
   const isUpload = path.startsWith("/api/admin/photos/");
   const body = method === "GET" || method === "DELETE" || isUpload ? {} : await request.json().catch(() => ({}));
 
@@ -255,14 +297,16 @@ async function api(request, env, url) {
   if (path === "/api/estimate" && method === "POST") {
     const cfg = await getConfig(env);
     const e = estimate(cfg, body.inputs || {});
-    return json({ ...customerEstimate(e), token: await hmac(env, tokenText(e)) });
+    const token = await hmac(env, tokenText(e));
+    if (!body.owner) await logEstimate(request, env, e, token).catch((err) => console.error(err)); // the owner's own checks are not kept
+    return json({ ...customerEstimate(e), token });
   }
 
   if (path === "/api/availability" && method === "POST") {
     if (!isDate(body.date)) return bad("Invalid date");
     const cfg = await getConfig(env);
     const e = estimate(cfg, body.inputs || {});
-    const slots = freeSlots(cfg, body.date, e.onSiteMinutes, await dayBookings(env, body.date));
+    const slots = freeSlots(cfg, body.date, e.onSiteMinutes, await dayBookings(env, body.date), e.cleaners);
     return json({ slots, all: allSlots(cfg, e.onSiteMinutes) });
   }
 
@@ -271,7 +315,7 @@ async function api(request, env, url) {
     const c = body.customer || {};
     const name = clean(c.name, 120), email = clean(c.email, 160), phone = clean(c.phone, 40);
     const address = clean(c.address, 200), postcode = clean(c.postcode, 12);
-    if (!name || !email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !phone || !address || !postcode)
+    if (name.length < 2 || !email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || phone.replace(/\D/g, "").length < 9 || !address || !/^[1-9][0-9]{3}\s?[A-Za-z]{2}$/.test(postcode))
       return bad("Please fill in name, email, phone, address and postcode");
     if (!body.consent) return bad("Consent is required");
     if (!isDate(body.date) || !/^\d{2}:\d{2}$/.test(body.time || "")) return bad("Invalid date or time");
@@ -281,18 +325,22 @@ async function api(request, env, url) {
     if (!body.token || body.token !== (await hmac(env, tokenText(e))))
       return bad("Please see your estimate again before booking.", 428);
     const start = toMin(body.time);
-    const slots = freeSlots(cfg, body.date, e.onSiteMinutes, await dayBookings(env, body.date));
+    const slots = freeSlots(cfg, body.date, e.onSiteMinutes, await dayBookings(env, body.date), e.cleaners);
     if (!slots.includes(body.time)) return bad("This time is no longer available. Please pick another.", 409);
     const id = crypto.randomUUID(), ref = newRef();
     await env.DB.prepare(
-      `INSERT INTO bookings (id, ref, created_at, date, start_min, end_min, kind, status, service, frequency, inputs, minutes, cleaners, price_cents, name, email, phone, address, postcode, notes, lang)
-       VALUES (?,?,?,?,?,?,'online','pending',?,?,?,?,?,?,?,?,?,?,?,?,?)`
+      `INSERT INTO bookings (id, ref, created_at, date, start_min, end_min, kind, status, service, frequency, inputs, minutes, cleaners, price_cents, name, email, phone, address, postcode, notes, lang, estimate_token)
+       VALUES (?,?,?,?,?,?,'online','pending',?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
     ).bind(
       id, ref, new Date().toISOString(), body.date, start, start + e.onSiteMinutes,
       e.inputs.service, e.inputs.frequency, JSON.stringify(e.inputs), e.billableMinutes, e.cleaners,
-      e.price === null ? null : e.price * 100, name, email, phone, address, postcode, clean(c.notes, 1000),
-      body.lang === "nl" ? "nl" : "en"
+      e.price === null ? null : Math.round(e.price * 100), name, email, phone, address, postcode, clean(c.notes, 1000),
+      body.lang === "nl" ? "nl" : "en", body.token
     ).run();
+    // mark this visitor's price checks for the same home as booked
+    const ua = request.headers.get("user-agent") || "", day = amsDay();
+    const vid = await visitorId(env, day, request.headers.get("cf-connecting-ip") || "", ua);
+    await env.DB.prepare("UPDATE estimates SET booked_ref = ? WHERE token = ? AND vid = ? AND booked_ref IS NULL").bind(ref, body.token, vid).run();
     return json({ ok: true, ref });
   }
 
@@ -313,10 +361,16 @@ async function api(request, env, url) {
     }
     if (path === "/api/admin/config/defaults" && method === "GET") return json(DEFAULT_CONFIG);
     if (path === "/api/admin/calendar-feed" && method === "GET") return json({ url: `${url.origin}/api/calendar/${(await hmac(env, "calendar-feed")).slice(0, 32)}.ics` });
+    if (path === "/api/admin/estimates" && method === "GET") {
+      const days = Math.min(Math.max(Number(url.searchParams.get("days")) || 30, 1), 365);
+      const from = amsDay(new Date(Date.now() - (days - 1) * 864e5));
+      const { results } = await env.DB.prepare("SELECT ts, day, vid, inputs, result, booked_ref FROM estimates WHERE day >= ? ORDER BY ts DESC LIMIT 500").bind(from).all();
+      return json({ from, estimates: results || [] });
+    }
     if (path === "/api/admin/visits" && method === "GET") return json(await visitStats(env, Math.min(Math.max(Number(url.searchParams.get("days")) || 30, 1), 365)));
 
     if (path === "/api/admin/photos" && method === "GET") return json({ slots: PHOTO_SLOTS, photos: await photoVersions(env) });
-    const ph = path.match(/^\/api\/admin\/photos\/([a-z-]+)$/);
+    const ph = path.match(/^\/api\/admin\/photos\/([a-z0-9-]+)$/);
     if (ph && PHOTO_SLOTS.includes(ph[1]) && method === "PUT") {
       const type = request.headers.get("content-type") || "";
       if (!/^image\/(jpeg|png|webp)$/.test(type)) return bad("Upload a JPG, PNG or WebP image");
@@ -368,9 +422,28 @@ async function api(request, env, url) {
     if (m && method === "PATCH") {
       const allowed = ["pending", "confirmed", "done", "cancelled"];
       if (body.status && !allowed.includes(body.status)) return bad("Unknown status");
-      await env.DB.prepare("UPDATE bookings SET status = COALESCE(?, status), notes = COALESCE(?, notes) WHERE id = ?")
-        .bind(body.status || null, body.notes === undefined ? null : clean(body.notes, 1000), m[1]).run();
+      const set = {};
+      if (body.status) set.status = body.status;
+      if (body.notes !== undefined) set.notes = clean(body.notes, 1000);
+      if (body.record_note !== undefined) set.record_note = clean(body.record_note, 2000);
+      if (Array.isArray(body.team)) set.team = JSON.stringify(body.team.map((n) => clean(n, 40)).filter(Boolean).slice(0, 10));
+      if (body.final_cents !== undefined) set.final_cents = body.final_cents === null ? null : Math.max(0, Math.round(Number(body.final_cents) || 0));
+      if (body.paid !== undefined) set.paid = body.paid ? 1 : 0;
+      const keys = Object.keys(set);
+      if (keys.length) await env.DB.prepare(`UPDATE bookings SET ${keys.map((k) => k + " = ?").join(", ")} WHERE id = ?`).bind(...keys.map((k) => set[k]), m[1]).run();
       return json({ ok: true });
+    }
+    // invoice: gets the next number of the year the first time, then keeps it
+    const inv = path.match(/^\/api\/admin\/bookings\/([\w-]+)\/invoice$/);
+    if (inv && method === "POST") {
+      const b = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(inv[1]).first();
+      if (!b) return bad("Not found", 404);
+      if (b.invoice_no) return json(b);
+      const year = amsDay().slice(0, 4);
+      const last = await env.DB.prepare("SELECT invoice_no FROM bookings WHERE invoice_no LIKE ? ORDER BY invoice_no DESC LIMIT 1").bind(year + "-%").first();
+      const no = `${year}-${String((last ? Number(last.invoice_no.split("-")[1]) : 0) + 1).padStart(4, "0")}`;
+      await env.DB.prepare("UPDATE bookings SET invoice_no = ?, invoice_date = ?, final_cents = COALESCE(final_cents, price_cents) WHERE id = ?").bind(no, amsDay(), inv[1]).run();
+      return json(await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(inv[1]).first());
     }
     if (m && method === "DELETE") {
       await env.DB.prepare("DELETE FROM bookings WHERE id = ?").bind(m[1]).run();
@@ -393,7 +466,7 @@ export default {
         return bad("Something went wrong. Please try again.", 500);
       }
     }
-    const pm = url.pathname.match(/^\/photo\/([a-z-]+)$/);
+    const pm = url.pathname.match(/^\/photo\/([a-z0-9-]+)$/);
     if (pm && PHOTO_SLOTS.includes(pm[1])) {
       try {
         const row = await env.DB.prepare("SELECT mime, data FROM photos WHERE slot = ?").bind(pm[1]).first();
@@ -418,7 +491,7 @@ export default {
         cfg,
         opts: {
           business: cfg.business, photos: await photoVersions(env),
-          rate: rateFor(cfg, "deep", "oneoff") ?? rateFor(cfg, "regular", "oneoff"),
+          rate: rateFor(cfg, "regular") ?? rateFor(cfg, "deep"),
           minHours: Object.fromEntries(SERVICES.map((x) => [x, cfg.services?.[x]?.minHours ?? 0])),
           lang: hit?.lang || "nl", route: hit?.route || null,
         },
@@ -427,7 +500,7 @@ export default {
     // service, area and tips pages are built from src/content.js
     if (hit && CONTENT[hit.route.id]) {
       const { cfg, opts } = await cfgFor();
-      const html = contentPage(hit.route.id, hit.lang, { cfg, business: cfg.business });
+      const html = contentPage(hit.route.id, hit.lang, { cfg, business: cfg.business, photos: opts.photos });
       return renderPage(new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } }), opts);
     }
     // English address of a static page: send the Dutch file, written out in English

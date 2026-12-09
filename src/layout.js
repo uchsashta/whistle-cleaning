@@ -6,6 +6,7 @@ import { estimate, rateFor } from "../public/js/estimate.js";
 import { CONTENT, EX } from "./content.js";
 
 export const BASE = "https://cleaning.whistlesolutions.nl";
+export const OG_VERSION = "3"; // raise after remaking public/og, so apps fetch the new preview images
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export function tx(key, lang, vars = {}) {
   let s = TEXT[key]?.[lang === "en" ? 1 : 0] ?? "";
@@ -20,7 +21,7 @@ const money = (n, lang, dec = 0) => "€" + (dec ? n.toFixed(2) : String(Math.ro
 function fill(s, ctx) {
   const { cfg, lang } = ctx;
   return s.replace(/\{(rate|rateIncl|min|p|t|c)(?::([\w-]+))?\}/g, (all, k, arg) => {
-    const rate = rateFor(cfg, "regular", "oneoff") ?? 25;
+    const rate = rateFor(cfg, "regular") ?? 25;
     const vat = Number(cfg.params?.vatRate ?? 0.09);
     if (k === "rate") return money(rate, lang, rate % 1 ? 2 : 0);
     if (k === "rateIncl") return money(rate * (1 + vat), lang, 2);
@@ -102,6 +103,28 @@ function block(b, ctx, faqs) {
       const extra = s.furnished ? `<p class="muted" style="margin: 8px 0 0; font-size: 15px">${esc(lang === "en" ? "Furnished home, also:" : "Gemeubileerd huis, ook:")} ${esc(s.furnished[1].map((i) => L(i, lang)).join(", ").toLowerCase())}.</p>` : "";
       return `<section class="c-sec"><div class="wrap"><h2 class="c-h" style="margin-bottom: 24px">${h}</h2>${base}${roomsHTML(s.rooms, lang)}${extra}</div></section>`;
     }
+    case "ba": {
+      // before/after slider, only when both photos were uploaded in Studio
+      const bs = `ba-${b.svc}-before`, as = `ba-${b.svc}-after`;
+      if (!ctx.photos[bs] || !ctx.photos[as]) return "";
+      const v = (slot) => `/photo/${slot}?v=${ctx.photos[slot]}`;
+      return `<section class="c-sec"><div class="wrap"><h2 class="c-h" style="margin-bottom: 24px">${h}</h2>
+        <div class="ba">
+          <img src="${v(as)}" alt="${esc(tx("svcp.after", lang))}" loading="lazy">
+          <div class="before"><img src="${v(bs)}" alt="${esc(tx("svcp.before", lang))}" loading="lazy"></div>
+          <div class="line" aria-hidden="true"></div>
+          <div class="knob" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F0F0F" stroke-width="2" stroke-linecap="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></div>
+          <span class="lbl l">${esc(tx("svcp.before", lang))}</span><span class="lbl r">${esc(tx("svcp.after", lang))}</span>
+          <input type="range" min="0" max="100" value="50" aria-label="${esc(tx("svcp.drag", lang))}">
+        </div></div></section>`;
+    }
+    case "gallery": {
+      // photos from Studio → Photos → Photo gallery; hidden when there are none
+      const slots = [1, 2, 3, 4, 5, 6].map((n) => `gal-${b.svc}-${n}`).filter((s) => ctx.photos[s]);
+      if (!slots.length) return "";
+      return `<section class="c-sec"><div class="wrap"><h2 class="c-h" style="margin-bottom: 24px">${h}</h2>
+        <div class="gallery">${slots.map((s, i) => `<a href="/photo/${s}?v=${ctx.photos[s]}" data-lightbox><img src="/photo/${s}?v=${ctx.photos[s]}" alt="${esc(h)} ${i + 1}" loading="lazy" decoding="async"></a>`).join("")}</div></div></section>`;
+    }
     case "checklist": return `<section class="c-sec"><div class="wrap"><h2 class="c-h" style="margin-bottom: 24px">${h}</h2>${roomsHTML(b.groups, lang)}</div></section>`;
     case "faq":
       faqs.push(...b.items);
@@ -133,10 +156,10 @@ function crumbs(id, lang) {
 }
 
 // ---------- full page
-export function contentPage(id, lang, { cfg, business = {} }) {
+export function contentPage(id, lang, { cfg, business = {}, photos = {} }) {
   const c = CONTENT[id];
   const x = c[lang];
-  const ctx = { cfg, lang, id };
+  const ctx = { cfg, lang, id, photos };
   const other = lang === "en" ? "nl" : "en";
   const faqs = [];
   const body = x.blocks.map((b) => block(b, ctx, faqs)).join("\n");
@@ -149,7 +172,7 @@ export function contentPage(id, lang, { cfg, business = {} }) {
     itemListElement: cr.map(([name, u], i) => ({ "@type": "ListItem", position: i + 1, name, item: BASE + (u === "/" ? "/" : u) })),
   }];
   if (c.kind === "service" || c.kind === "area") {
-    const rate = rateFor(cfg, c.svc || "regular", "oneoff");
+    const rate = rateFor(cfg, c.svc || "regular");
     ld.push({
       "@context": "https://schema.org", "@type": "Service",
       name: c.kind === "service" ? tx("svc." + c.svc, lang) : x.h1,
@@ -190,14 +213,14 @@ export function contentPage(id, lang, { cfg, business = {} }) {
   <meta property="og:title" content="${esc(x.title)}">
   <meta property="og:description" content="${esc(plain(x.desc, ctx))}">
   <meta property="og:url" content="${canonical}">
-  <meta property="og:image" content="${BASE}/og/${id}-${lang}.jpg">
+  <meta property="og:image" content="${BASE}/og/${id}-${lang}.jpg?v=${OG_VERSION}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${esc(x.h1)} · Whistle Cleaning Service">
   <meta property="og:locale" content="${lang === "en" ? "en_GB" : "nl_NL"}">
   <meta property="og:locale:alternate" content="${lang === "en" ? "nl_NL" : "en_GB"}">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="${BASE}/og/${id}-${lang}.jpg">
+  <meta name="twitter:image" content="${BASE}/og/${id}-${lang}.jpg?v=${OG_VERSION}">
   <meta name="theme-color" content="#0F0F0F">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
