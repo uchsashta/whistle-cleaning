@@ -54,10 +54,15 @@ $("#login-form").addEventListener("submit", async (e) => {
 });
 
 // ---------- tabs ----------
-$$(".stabs button").forEach((b) => b.addEventListener("click", () => {
-  $$(".stabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-  $$(".spanel").forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
-}));
+function showTab(tab) {
+  $$(".stabs button").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.tab === tab)));
+  $$(".tabbar button").forEach((x) => x.setAttribute("aria-current", x.dataset.tab === tab ? "page" : "false"));
+  $$(".spanel").forEach((p) => (p.hidden = p.dataset.panel !== tab));
+  closeSheet();
+  if (tab === "visitors") loadVisitors();
+  scrollTo(0, 0);
+}
+$$(".stabs button, .tabbar button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
 // ---------- unsaved changes ----------
 function markDirty() {
@@ -340,25 +345,120 @@ let wkSel = null; // selected booking id
 let calMonth = today().slice(0, 7); // "YYYY-MM"
 let calDay = today();
 
-function setPending(bookings) {
-  const pending = bookings.filter((b) => b.status === "pending").length;
-  $("#pending-count").hidden = !pending;
-  $("#pending-count").textContent = pending;
+let pendingOnly = false; // list shows only bookings waiting for the owner
+function setPending() { refreshPending(); }
+async function refreshPending() {
+  const { bookings } = await api(`/api/admin/bookings?from=${today()}&to=9999-12-31`);
+  const p = bookings.filter((b) => b.status === "pending" && b.kind !== "block");
+  $("#pending-count").hidden = !p.length;
+  $("#pending-count").textContent = p.length;
+  $("#pend-pill").hidden = !p.length;
+  $("#pend-pill").innerHTML = `<span>${p.length}</span>to confirm`;
+  $("#pend-banner").hidden = !p.length || pendingOnly;
+  $("#pend-banner").innerHTML = `<span class="pb-n">${p.length}</span><span class="pb-t"><b>Waiting for you to confirm</b><small>${esc(p.slice(0, 3).map((b) => b.name).join(", "))}${p.length > 3 ? " …" : ""}</small></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 }
+function showPending() {
+  pendingOnly = true;
+  showTab("bookings");
+  $("#f-from").value = today();
+  $("#f-to").value = addDays(today(), 365);
+  $('#b-view [data-view="list"]').click();
+}
+$("#pend-pill").addEventListener("click", showPending);
+$("#pend-banner").addEventListener("click", showPending);
+$("#pend-clear").addEventListener("click", () => { pendingOnly = false; loadBookings(); });
+
+// ---------- phone: compact cards and a full-screen booking page ----------
+const STATUS_LABEL = { pending: "To confirm", confirmed: "Confirmed", done: "Done", cancelled: "Cancelled" };
+const area = (b) => { const m = String(b.address || "").match(/\d{4}\s?[A-Z]{2}\s+(.+)$/); return m ? m[1] : (b.address || "").split(",").pop().trim(); };
+function mini(b) {
+  const block = b.kind === "block";
+  const sub = block ? (b.notes || "") : [SVC_LABEL[b.service], area(b)].filter(Boolean).join(" · ");
+  return `<button type="button" class="mini st-${b.status} ${block ? "block" : ""}" data-open="${b.id}">
+    <span class="mini-top"><b>${toHHMM(b.start_min)}–${toHHMM(b.end_min)}</b><span class="chip st-${block ? "block" : b.status}">${block ? "Blocked" : STATUS_LABEL[b.status]}</span></span>
+    <span class="mini-name">${esc(block ? "Blocked time" : b.name || "—")}</span>${sub ? `<span class="mini-sub">${esc(sub)}</span>` : ""}</button>`;
+}
+const card = (b) => (phone() ? mini(b) : bookingCard(b));
+const ICON_P = { call: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>', wa: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2z"/>', route: '<path d="M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>', cal: '<path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM12 12v5M9.5 14.5h5"/>' };
+const act = (href, label, icon, extra = "") => `<a class="sh-act" href="${href}" ${extra}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_P[icon]}</svg>${label}</a>`;
+function detailHTML(b) {
+  const block = b.kind === "block";
+  const row = (k, v) => (v ? `<div class="sh-row"><span>${k}</span><span>${v}</span></div>` : "");
+  const maps = b.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address)}` : "";
+  const created = b.created_at && !isNaN(Date.parse(b.created_at)) ? new Date(b.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  let inputs = "";
+  try { inputs = b.inputs ? describeInputs(JSON.parse(b.inputs)) : ""; } catch {}
+  return `<button type="button" class="sh-back" data-close><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Bookings</button>
+  <section class="card sh-head">
+    <span class="chip st-${block ? "block" : b.status}">${block ? "Blocked" : STATUS_LABEL[b.status]}</span>
+    <span class="muted">${longDate(b.date)}</span>
+    <h2 class="sh-time">${toHHMM(b.start_min)}–${toHHMM(b.end_min)}</h2>
+    <b class="sh-name">${esc(block ? "Blocked time" : b.name || "—")}</b>
+    ${block ? "" : `<span class="muted">${[SVC_LABEL[b.service], b.service === "regular" && b.frequency ? FREQ_LABEL[b.frequency] : "", b.cleaners ? b.cleaners + (b.cleaners > 1 ? " cleaners" : " cleaner") : ""].filter(Boolean).join(" · ")}</span>`}
+  </section>
+  ${block ? "" : `<div class="sh-acts">
+    ${b.phone ? act("tel:" + esc(b.phone), "Call", "call") : ""}
+    ${b.phone ? act("https://wa.me/" + intlPhone(b.phone), "WhatsApp", "wa", 'target="_blank" rel="noopener"') : ""}
+    ${maps ? act(maps, "Route", "route", 'target="_blank" rel="noopener"') : ""}
+    ${b.status === "cancelled" ? "" : act("#", "Calendar", "cal", `data-ics="${b.id}"`)}
+  </div>
+  <section class="card sh-status"><h3>Status</h3><div class="sh-seg">${STATUSES.map((st) => `<button type="button" data-status="${st}" data-id="${b.id}" aria-pressed="${st === b.status}" class="st-${st}">${STATUS_LABEL[st]}</button>`).join("")}</div></section>
+  <section class="card sh-rows">
+    ${row("Address", maps ? `<a href="${maps}" target="_blank" rel="noopener">${esc(b.address)}</a>` : "")}
+    ${row("Phone", b.phone ? `<a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>` : "")}
+    ${row("Email", b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : "")}
+    ${row("Estimate", b.price_cents != null ? eur(b.price_cents / 100) + " incl. VAT" : "")}
+    ${row("Home", esc(inputs))}
+    ${row("Booked", (b.kind === "online" ? "Online" : "Added by you") + (created ? " · " + created : ""))}
+    ${row("Reference", esc(b.ref))}
+  </section>`}
+  ${b.notes ? `<section class="sh-notes"><b>${block ? "Note" : "Customer notes"}</b><span>${esc(b.notes)}</span></section>` : ""}
+  ${reviewLink(b)}
+  <div class="sh-foot">${!block && b.status !== "cancelled" ? `<a href="${googleLink(b)}" target="_blank" rel="noopener">Add to Google Calendar</a>` : "<span></span>"}<button type="button" class="lnk-btn del" data-del-booking="${b.id}">Delete</button></div>
+  ${b.status === "pending" && !block ? `<div class="sh-cta"><button type="button" class="btn b-line-d" data-status="cancelled" data-id="${b.id}">Decline</button><button type="button" class="btn b-ink" data-status="confirmed" data-id="${b.id}">Confirm booking</button></div>` : ""}`;
+}
+let sheetId = null;
+function openSheet(id) {
+  const b = shown.find((x) => String(x.id) === String(id));
+  if (!b) return closeSheet();
+  sheetId = String(id);
+  $("#sheet-body").innerHTML = detailHTML(b);
+  $("#sheet").hidden = false;
+  document.body.classList.add("noscroll");
+  $("#sheet").scrollTop = 0;
+}
+function closeSheet() {
+  sheetId = null;
+  $("#sheet").hidden = true;
+  document.body.classList.remove("noscroll");
+}
+document.addEventListener("click", (e) => {
+  const o = e.target.closest("[data-open]");
+  if (o) openSheet(o.dataset.open);
+  if (e.target.closest("[data-close]")) closeSheet();
+});
+// the Add form opens as a sheet on phones
+$("#fab").addEventListener("click", () => { $("#addsec").classList.add("open"); document.body.classList.add("noscroll"); });
+const closeAdd = () => { $("#addsec").classList.remove("open"); document.body.classList.remove("noscroll"); };
+$("#add-close").addEventListener("click", closeAdd);
+document.addEventListener("click", (e) => { if (e.target.closest("[data-logout]")) logout(); });
 const longDate = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 async function loadBookings() {
+  $("#list-filters").hidden = phone() && view !== "list";
   if (view === "cal") return loadCalendar();
-  if (view === "week") return loadWeek();
+  if (view === "week" || view === "day") return loadWeek();
   const { bookings } = await api(`/api/admin/bookings?from=${$("#f-from").value}&to=${$("#f-to").value}`);
   setPending(bookings);
-  const show = $("#f-cancelled").checked ? bookings : bookings.filter((b) => b.status !== "cancelled");
+  let show = $("#f-cancelled").checked ? bookings : bookings.filter((b) => b.status !== "cancelled");
   shown = show;
-  if (!show.length) { $("#booking-list").innerHTML = `<p class="hint">No bookings in this period.</p>`; return; }
+  if (pendingOnly) show = show.filter((b) => b.status === "pending" && b.kind !== "block");
+  $("#pend-note").hidden = !pendingOnly;
+  if (!show.length) { $("#booking-list").innerHTML = `<p class="hint">${pendingOnly ? "Nothing waiting for you." : "No bookings in this period."}</p>`; return; }
   const byDate = {};
   for (const b of show) (byDate[b.date] ||= []).push(b);
   $("#booking-list").innerHTML = Object.entries(byDate).map(([d, list]) =>
-    `<h3 class="dayh">${longDate(d)}</h3>${list.map(bookingCard).join("")}`).join("");
+    `<h3 class="dayh">${longDate(d)}</h3>${list.map(card).join("")}`).join("");
 }
 
 // month grid, Monday first; click a day to see its bookings below
@@ -387,7 +487,7 @@ async function loadCalendar() {
     }).join("");
   const list = byDate[calDay] || [];
   $("#cal-dayh").textContent = longDate(calDay);
-  $("#cal-day").innerHTML = list.length ? list.map(bookingCard).join("") : `<p class="hint">No bookings on this day.</p>`;
+  $("#cal-day").innerHTML = list.length ? list.map(card).join("") : `<p class="hint">No bookings on this day.</p>`;
 }
 
 // week timeline: a row per day, 07:00–22:30 across, each booking a bar as long as the job
@@ -395,20 +495,45 @@ const T0 = 7 * 60, T1 = 22 * 60 + 30;
 const phone = () => matchMedia("(max-width: 700px)").matches;
 const mondayOf = (d) => addDays(d, -((new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7));
 async function loadWeek() {
+  const isDay = view === "day";
   const start = mondayOf(wkDay);
-  const days = phone() ? [wkDay] : Array.from({ length: 7 }, (_, i) => addDays(start, i));
-  const { bookings } = await api(`/api/admin/bookings?from=${days[0]}&to=${days[days.length - 1]}`);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const { bookings } = await api(`/api/admin/bookings?from=${week[0]}&to=${week[6]}`);
   setPending(bookings);
   const show = $("#f-cancelled").checked ? bookings : bookings.filter((b) => b.status !== "cancelled");
   shown = show;
-  const span = T1 - T0, pct = (m) => ((Math.min(Math.max(m, T0), T1) - T0) / span) * 100;
   const fmt = (d, o) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", o);
-  $("#wk-title").textContent = phone() ? fmt(wkDay, { weekday: "long", day: "numeric", month: "short" })
-    : `${fmt(days[0], { day: "numeric", month: "short" })} – ${fmt(days[6], { day: "numeric", month: "short", year: "numeric" })}`;
+  $("#wk-title").textContent = isDay ? fmt(wkDay, { weekday: phone() ? "short" : "long", day: "numeric", month: "long" })
+    : `${fmt(week[0], { day: "numeric", month: "short" })} – ${fmt(week[6], { day: "numeric", month: "short", year: phone() ? undefined : "numeric" })}`;
+  const nowMin = (() => { const [h, m] = new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/Amsterdam", hour12: false }).split(":").map(Number); return h * 60 + m; })();
+  const dayList = show.filter((b) => b.date === wkDay).sort((a, b) => a.start_min - b.start_min);
+  if (isDay) {
+    // the week as a strip of days with dots, then one day with hours going down
+    const dots = (d) => show.filter((b) => b.date === d).slice(0, 3).map((b) => `<i class="dot st-${b.kind === "block" ? "block" : b.status}"></i>`).join("");
+    const strip = `<div class="strip">${week.map((d) => `<button type="button" data-wkday="${d}" aria-pressed="${d === wkDay}" class="${d === today() ? "today" : ""}" aria-label="${fmt(d, { weekday: "long", day: "numeric", month: "long" })}"><small>${fmt(d, { weekday: "short" }).toUpperCase()}</small><b>${Number(d.slice(8))}</b><span>${dots(d)}</span></button>`).join("")}</div>`;
+    $("#wk-grid").className = "wk-day";
+    $("#wk-grid").innerHTML = strip + `<div class="card dcol">${dayColumn(dayList, nowMin)}</div>`;
+  } else if (phone()) {
+    $("#wk-grid").className = "wk-cols card";
+    $("#wk-grid").innerHTML = weekColumns(week, show, nowMin, fmt);
+  } else {
+    $("#wk-grid").className = "gantt";
+    $("#wk-grid").innerHTML = gantt(week, show, nowMin, fmt);
+  }
+  $(".wk-hint").hidden = isDay;
+  // below: on a phone the chosen day's bookings (tap to open); on a computer the chosen booking or day
+  const sel = show.find((b) => String(b.id) === String(wkSel));
+  $("#wk-dayh").hidden = phone() && !isDay;
+  $("#wk-dayh").textContent = longDate(sel && !phone() ? sel.date : wkDay);
+  $("#wk-detail").hidden = phone() && !isDay;
+  $("#wk-detail").innerHTML = sel && !phone() ? bookingCard(sel) : dayList.length ? dayList.map(card).join("") : `<p class="hint">No bookings on this day.</p>`;
+}
+// computer: a row per day, hours across
+function gantt(days, show, nowMin, fmt) {
+  const span = T1 - T0, pct = (m) => ((Math.min(Math.max(m, T0), T1) - T0) / span) * 100;
   const hours = [];
   for (let h = 7; h <= 22; h++) hours.push(`<span class="ghour" style="left: ${pct(h * 60)}%">${String(h).padStart(2, "0")}</span>`);
   const grid = `--hour: ${(60 / span) * 100}%; --off: 0`;
-  const nowMin = (() => { const [h, m] = new Date().toLocaleTimeString("en-GB", { timeZone: "Europe/Amsterdam", hour12: false }).split(":").map(Number); return h * 60 + m; })();
   const rows = days.map((d) => {
     const list = show.filter((b) => b.date === d).sort((a, b) => a.start_min - b.start_min);
     // overlapping bookings (several teams, or a block) go on separate lanes
@@ -431,13 +556,24 @@ async function loadWeek() {
       ${fmt(d, { weekday: "short", day: "numeric", month: "short" })}<small>${list.length ? list.length + (list.length === 1 ? " booking" : " bookings") : "Free"}</small></button>
       <div class="gtrack" style="${grid}; min-height: ${height}px">${bars}${now}</div></div>`;
   }).join("");
-  $("#wk-grid").innerHTML = phone() ? dayColumn(show.filter((b) => b.date === wkDay), nowMin)
-    : `<div class="grow ghead"><div class="glabel"></div><div class="gtrack">${hours.join("")}</div></div>${rows}`;
-  // details below: the chosen booking, else the chosen day
-  const sel = show.find((b) => String(b.id) === String(wkSel));
-  const dayList = show.filter((b) => b.date === wkDay);
-  $("#wk-dayh").textContent = longDate(sel ? sel.date : wkDay);
-  $("#wk-detail").innerHTML = sel ? bookingCard(sel) : dayList.length ? dayList.map(bookingCard).join("") : `<p class="hint">No bookings on this day.</p>`;
+  return `<div class="grow ghead"><div class="glabel"></div><div class="gtrack">${hours.join("")}</div></div>${rows}`;
+}
+// phone: 7 narrow columns, hours going down
+function weekColumns(days, show, nowMin, fmt) {
+  const PX = 38, y = (m) => Math.round(((Math.min(Math.max(m, T0), T1) - T0) / 60) * PX) + 10;
+  const col = (i) => `calc(34px + (100% - 34px) * ${i} / 7)`;
+  const head = `<div class="wc-head"><span></span>${days.map((d) => `<button type="button" data-dayview="${d}" aria-label="Open ${fmt(d, { weekday: "long", day: "numeric", month: "long" })}"><small>${fmt(d, { weekday: "short" }).slice(0, 2).toUpperCase()}</small><b class="${d === today() ? "today" : ""}">${Number(d.slice(8))}</b></button>`).join("")}</div>`;
+  const lines = Array.from({ length: 16 }, (_, i) => `<div class="wc-h ${i % 2 ? "odd" : ""}" style="top: ${y(T0 + i * 60)}px">${i % 2 ? "" : `<span>${String(7 + i).padStart(2, "0")}</span>`}</div>`).join("");
+  const cols = days.map((_, i) => `<span class="wc-col" style="left: ${col(i)}"></span>`).join("");
+  const blocks = days.map((d, i) => show.filter((b) => b.date === d).map((b) => {
+    const block = b.kind === "block";
+    return `<button type="button" class="wc-b st-${b.status} ${block ? "block" : ""}" data-open="${b.id}" aria-label="${fmt(d, { weekday: "long" })} ${toHHMM(b.start_min)}–${toHHMM(b.end_min)} ${esc(block ? "blocked" : b.name || "")}"
+      style="left: calc(34px + (100% - 34px) * ${i} / 7 + 1px); width: calc((100% - 34px) / 7 - 3px); top: ${y(b.start_min) + 1}px; height: ${Math.max(y(b.end_min) - y(b.start_min) - 2, 26)}px">
+      <b>${toHHMM(b.start_min)}</b><span>${esc(block ? "Blocked" : String(b.name || "").split(" ")[0])}</span></button>`;
+  }).join("")).join("");
+  const ti = days.indexOf(today());
+  const now = ti >= 0 && nowMin >= T0 && nowMin <= T1 ? `<span class="wc-now" style="left: ${col(ti)}; width: calc((100% - 34px) / 7); top: ${y(nowMin)}px"></span>` : "";
+  return head + `<div class="wc-body" style="height: ${y(T1) + 10}px">${lines}${cols}${blocks}${now}</div>`;
 }
 // on a phone: one day, hours going down, each booking a block as tall as the job
 function dayColumn(list, nowMin) {
@@ -465,25 +601,30 @@ function dayColumn(list, nowMin) {
   return `<div class="vday" style="height: ${y(T1) + 8}px">${lines.join("")}${blocks}${now}</div>`;
 }
 
-const moveWeek = (n) => { wkDay = addDays(wkDay, phone() ? n : n * 7); wkSel = null; loadWeek(); };
+const moveWeek = (n) => { wkDay = addDays(wkDay, view === "day" ? n : n * 7); wkSel = null; loadWeek(); };
 $("#wk-prev").addEventListener("click", () => moveWeek(-1));
 $("#wk-next").addEventListener("click", () => moveWeek(1));
 $("#wk-today").addEventListener("click", () => { wkDay = today(); wkSel = null; loadWeek(); });
 $("#wk-grid").addEventListener("click", (e) => {
+  const dv = e.target.closest("[data-dayview]");
+  if (dv) { wkDay = dv.dataset.dayview; $('#b-view [data-view="day"]').click(); return; }
   const bar = e.target.closest("[data-bar]");
+  if (bar && phone()) { openSheet(bar.dataset.bar); return; }
   const day = e.target.closest("[data-wkday]");
+  if (day && view === "day") { wkDay = day.dataset.wkday; loadWeek(); return; }
   if (bar) { wkSel = bar.dataset.bar; wkDay = shown.find((b) => String(b.id) === wkSel)?.date || wkDay; }
   else if (day) { wkDay = day.dataset.wkday; wkSel = null; }
   else return;
   loadWeek().then(() => $("#wk-dayh").scrollIntoView({ behavior: "smooth", block: "start" }));
 });
 let wasPhone = phone();
-addEventListener("resize", () => { if (view === "week" && phone() !== wasPhone) { wasPhone = phone(); loadWeek(); } });
+addEventListener("resize", () => { if (phone() !== wasPhone) { wasPhone = phone(); loadBookings(); } });
 
 $$("#b-view button").forEach((b) => b.addEventListener("click", () => {
   view = b.dataset.view;
+  if (view !== "list") pendingOnly = false;
   $$("#b-view button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-  $("#booking-week").hidden = view !== "week";
+  $("#booking-week").hidden = view !== "week" && view !== "day";
   $("#booking-list").hidden = view !== "list";
   $("#booking-cal").hidden = view !== "cal";
   $("#f-from").closest("label").hidden = $("#f-to").closest("label").hidden = view !== "list";
@@ -533,11 +674,14 @@ document.addEventListener("click", async (e) => {
   const s = e.target.closest("[data-status]");
   if (s) {
     await api(`/api/admin/bookings/${s.dataset.id}`, "PATCH", { status: s.dataset.status });
-    loadBookings();
+    const open = sheetId;
+    await loadBookings();
+    if (open) openSheet(open);
   }
   const d = e.target.closest("[data-del-booking]");
   if (d && confirm("Delete this entry? Choose Cancelled instead if you want to keep a record.")) {
     await api(`/api/admin/bookings/${d.dataset.delBooking}`, "DELETE");
+    closeSheet();
     loadBookings();
   }
   const k = e.target.closest("[data-kind]");
@@ -556,6 +700,7 @@ $("#manual").addEventListener("submit", async (e) => {
     await api("/api/admin/bookings", "POST", { ...Object.fromEntries(new FormData(f).entries()), kind });
     f.reset();
     $("#manual-error").hidden = true;
+    closeAdd();
     loadBookings();
   } catch (err) {
     $("#manual-error").textContent = err.message;
@@ -662,7 +807,6 @@ $$("#v-range button").forEach((b) => b.addEventListener("click", () => {
   $$("#v-range button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
   loadVisitors();
 }));
-$$(".stabs button").forEach((b) => b.addEventListener("click", () => { if (b.dataset.tab === "visitors") loadVisitors(); }));
 
 // ---------- start ----------
 async function start() {
