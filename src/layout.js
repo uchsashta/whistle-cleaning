@@ -19,10 +19,11 @@ const money = (n, lang, dec = 0) => "€" + (dec ? n.toFixed(2) : String(Math.ro
 // ---------- text with tokens, **bold** and [links](/path)
 function fill(s, ctx) {
   const { cfg, lang } = ctx;
-  return s.replace(/\{(rate|rateIncl|min|p|t|c)(?::([\w-]+))?\}/g, (all, k, arg) => {
+  return s.replace(/\{(rate|rateIncl|min|lead|p|t|c)(?::([\w-]+))?\}/g, (all, k, arg) => {
     const rate = rateFor(cfg, "regular", "oneoff") ?? 25;
     const vat = Number(cfg.params?.vatRate ?? 0.09);
     if (k === "rate") return money(rate, lang, rate % 1 ? 2 : 0);
+    if (k === "lead") { const h = Number(cfg.booking?.leadHours ?? 24); return lang === "en" ? `${h} hours` : `${h} uur`; }
     if (k === "rateIncl") return money(rate * (1 + vat), lang, 2);
     if (k === "min") return String(cfg.services?.[arg]?.minHours ?? (arg === "regular" ? 2 : 3)).replace(".", lang === "en" ? "." : ",");
     const e = estimate(cfg, EX[arg] || {});

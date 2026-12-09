@@ -2,6 +2,7 @@
 // Blocks are drawn by src/layout.js. In text you can use:
 //   **bold**, [link text](/dutch-path)  (links are switched to the English address automatically)
 //   {rate} hourly rate excl. VAT, {rateIncl} incl. VAT, {min:regular|deep|move} minimum hours,
+//   {lead} the minimum booking notice from Studio settings (e.g. "48 uur" / "48 hours"),
 //   {p:key} price incl. VAT of an example home below, {t:key} time at the home, {c:key} number of cleaners.
 // Prices are worked out from the live calculator settings, so they always match the calculator.
 
@@ -213,7 +214,7 @@ export const CONTENT = {
           ["Wat staat er in het fotoverslag?", "Na de schoonmaak maken we foto's van elke ruimte, inclusief keuken, badkamer en de binnenkant van apparaten. Die kun je aan je verhuurder laten zien of bewaren voor als er later vragen komen."],
           ["Moet ik erbij zijn?", "Nee. Je kunt de sleutel afgeven of laten ophalen. Laat het ons weten in de opmerkingen bij het boeken."],
           ["Kunnen jullie ook gaatjes dichten of schilderen?", "Nee, we doen alleen schoonmaakwerk. Kleine reparaties zoals gaatjes dichten kun je het beste vóór de schoonmaak laten doen, zodat het stof meteen meegenomen wordt."],
-          ["Hoe snel kunnen jullie komen?", "Je kunt boeken vanaf de volgende dag, elke dag van de week. Rond de maandwisseling is het druk, dus boek zo vroeg mogelijk."],
+          ["Hoe snel kunnen jullie komen?", "Je kunt boeken vanaf {lead} van tevoren, elke dag van de week. Rond de maandwisseling is het druk, dus boek zo vroeg mogelijk."],
         ] },
         { ...SERVICE_LINKS, h: "Andere diensten" },
       ],
@@ -249,7 +250,7 @@ export const CONTENT = {
           ["What is in the photo report?", "After the clean we take photos of every room, including the kitchen, bathroom and the inside of appliances. You can show them to your landlord or keep them in case questions come up later."],
           ["Do I need to be there?", "No. You can hand over the key or have it collected. Let us know in the notes when you book."],
           ["Can you fill holes or paint?", "No, we only do cleaning. Small repairs like filling holes are best done before the clean, so the dust is cleaned up straight away."],
-          ["How soon can you come?", "You can book from the next day, any day of the week. The end of the month is busy, so book as early as you can."],
+          ["How soon can you come?", "You can book from {lead} ahead, any day of the week. The end of the month is busy, so book as early as you can."],
         ] },
         { ...SERVICE_LINKS, h: "Other services" },
       ],
@@ -283,7 +284,7 @@ export const CONTENT = {
         { t: "faq", h: "Boeken en de afspraak", items: [
           ["Hoe boek ik?", "Vul de [calculator](/prices) in, bekijk je prijs en kies een dag en tijd. We bevestigen binnen een paar uur via WhatsApp of e-mail."],
           ["Op welke dagen en tijden komen jullie?", "Elke dag van de week, tussen 07:00 en 22:00. We tonen alleen starttijden waarmee we vóór 22:30 klaar zijn."],
-          ["Hoe snel kunnen jullie komen?", "Je kunt boeken vanaf de volgende dag, tot drie maanden vooruit."],
+          ["Hoe snel kunnen jullie komen?", "Je kunt boeken vanaf {lead} van tevoren, tot drie maanden vooruit."],
           ["Moet ik thuis zijn?", "Nee. Laat ons bij het boeken weten hoe we binnenkomen. Bij de eerste afspraak is het fijn als je er aan het begin even bent voor een korte rondgang."],
           ["Kan ik mijn afspraak verzetten?", "Ja. Neem zo vroeg mogelijk contact op via WhatsApp of telefoon, dan zoeken we samen een ander moment."],
           ["Ik heb huisdieren. Is dat een probleem?", "Nee. Geef het aan in de calculator, dan plannen we wat extra tijd in. Laat in de opmerkingen weten of we op iets moeten letten."],
@@ -319,7 +320,7 @@ export const CONTENT = {
         { t: "faq", h: "Booking and the visit", items: [
           ["How do I book?", "Fill in the [calculator](/prices), see your price and pick a day and time. We confirm within a few hours by WhatsApp or email."],
           ["Which days and times do you work?", "Every day of the week, between 07:00 and 22:00. We only show start times that let us finish by 22:30."],
-          ["How soon can you come?", "You can book from the next day, up to three months ahead."],
+          ["How soon can you come?", "You can book from {lead} ahead, up to three months ahead."],
           ["Do I need to be home?", "No. Let us know when you book how we get in. For the first visit it helps if you are there at the start for a short walkthrough."],
           ["Can I reschedule?", "Yes. Contact us as early as you can by WhatsApp or phone and we will find another time together."],
           ["I have pets. Is that a problem?", "No. Tick it in the calculator and we plan a little extra time. Let us know in the notes if there is anything we should watch out for."],
