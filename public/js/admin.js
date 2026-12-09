@@ -841,6 +841,8 @@ async function loadPhotos() {
   $("#photos-site").innerHTML = SITE_PHOTOS.map(([s, l, h]) => photoCard(s, l, h, false)).join("");
   $("#photos-ba").innerHTML = ["regular", "deep", "move"].map((svc) => `<div class="ba-row"><b>${SVC_LABEL[svc].replace(", empty", "")}</b>
     ${photoCard(`ba-${svc}-before`, "Before", "", true)}${photoCard(`ba-${svc}-after`, "After", "", true)}</div>`).join("");
+  $("#photos-gal").innerHTML = ["regular", "deep", "move"].map((svc) => `<div class="gal-row"><b>${SVC_LABEL[svc].replace(", empty", "")}</b>
+    <div class="gal-grid">${[1, 2, 3, 4, 5, 6].map((n) => photoCard(`gal-${svc}-${n}`, "Photo " + n, "", true)).join("")}</div></div>`).join("");
 }
 
 document.addEventListener("change", async (e) => {

@@ -20,10 +20,14 @@ subprocess.run(["rsvg-convert", "-h", "52", os.path.join(ROOT, "public/img/logo-
 logo = Image.open(logo_png).convert("RGBA")
 pages = json.loads(subprocess.check_output(["node", os.path.join(ROOT, "scripts/og-text.mjs")]))
 
-def cover(img, w, h):
+# where the cleaner stands in each photo (0 = left edge, 1 = right edge), so the crop keeps them in view
+FOCUS = {"hero": 0.63, "deep": 0.41, "move": 0.36, "regular": 0.62}
+
+def cover(img, w, h, focus=0.5):
     s = max(w / img.width, h / img.height)
     img = img.resize((round(img.width * s), round(img.height * s)), Image.LANCZOS)
-    x, y = (img.width - w) // 2, (img.height - h) // 2
+    x = min(max(round(img.width * focus - w / 2), 0), img.width - w)
+    y = (img.height - h) // 2
     return img.crop((x, y, x + w, y + h))
 
 def fit_title(d, text, width, max_lines=3):
@@ -40,7 +44,7 @@ for p in pages:
     t = TEXT[p["lang"]]
     im = Image.new("RGB", (W, H), INK)
     # photo on the right, with a yellow edge
-    photo = cover(Image.open(os.path.join(ROOT, "public/img", p["img"] + ".jpg")).convert("RGB"), 470, H)
+    photo = cover(Image.open(os.path.join(ROOT, "public/img", p["img"] + ".jpg")).convert("RGB"), 470, H, FOCUS.get(p["img"], 0.5))
     im.paste(photo, (W - 470, 0))
     d = ImageDraw.Draw(im)
     d.rectangle([W - 470 - 10, 0, W - 470, H], fill=SUN)

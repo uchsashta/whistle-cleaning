@@ -58,6 +58,7 @@ export const CONTENT = {
         ] },
         { t: "rooms", h: "Wat we schoonmaken, kamer voor kamer", svc: "regular" },
         { t: "ba", h: "Voor en na", svc: "regular" },
+        { t: "gallery", h: "Foto's van ons werk", svc: "regular" },
         { t: "text", h: "Hoe vaak?", p: [
           "**Elke week** is ideaal voor gezinnen, huizen met huisdieren of als je vaak thuiswerkt. **Elke 2 weken** is voor de meeste stellen en kleine huishoudens genoeg. **Elke 4 weken** houdt het basisniveau op peil. Je kunt ook **één keer** boeken, bijvoorbeeld voor bezoek.",
           "Bij een vaste afspraak komt zoveel mogelijk hetzelfde team. Zij kennen je huis en weten waar je extra aandacht wilt.",
@@ -94,6 +95,7 @@ export const CONTENT = {
         ] },
         { t: "rooms", h: "What we clean, room by room", svc: "regular" },
         { t: "ba", h: "Before and after", svc: "regular" },
+        { t: "gallery", h: "Photos of our work", svc: "regular" },
         { t: "text", h: "How often?", p: [
           "**Every week** suits families, homes with pets or people who work from home a lot. **Every 2 weeks** is enough for most couples and small households. **Every 4 weeks** keeps a basic standard. You can also book **once**, for example before guests arrive.",
           "With a regular booking we send the same team as often as we can. They know your home and where you want extra attention.",
@@ -135,6 +137,7 @@ export const CONTENT = {
         { t: "list", h: "Boek dit als", items: ["Het je eerste schoonmaak bij ons is", "Er al meer dan een maand niet goed is schoongemaakt", "Je een voorjaarsschoonmaak wilt, of het huis klaar wilt hebben voor bezoek of na een vakantie", "Er kalk, vet of opgehoopt stof zit"] },
         { t: "rooms", h: "Wat we schoonmaken, kamer voor kamer", svc: "deep" },
         { t: "ba", h: "Voor en na", svc: "deep" },
+        { t: "gallery", h: "Foto's van ons werk", svc: "deep" },
         { t: "text", h: "Wat kost een dieptereiniging?", p: [
           "Een dieptereiniging doen we met 2 schoonmakers, met een minimum van {min:deep} uur werk. Je betaalt {rate} per uur excl. btw ({rateIncl} incl. btw) voor het werk dat we samen doen.",
           "Voor een appartement met 2 slaapkamers van ongeveer 70 m² komt dat meestal op rond **{p:deep2}** incl. btw. Met 2 schoonmakers zijn we dan ongeveer {t:deep2} bij je thuis. Zit er veel kalk, vet of schimmel? Kies dat in de [calculator](/prices), dan zie je meteen een eerlijke schatting.",
@@ -167,6 +170,7 @@ export const CONTENT = {
         { t: "list", h: "Book this when", items: ["It is your first clean with us", "It has been more than a month since a good clean", "You want a spring clean, or the home ready for guests or after a holiday", "There is limescale, grease or built-up dust"] },
         { t: "rooms", h: "What we clean, room by room", svc: "deep" },
         { t: "ba", h: "Before and after", svc: "deep" },
+        { t: "gallery", h: "Photos of our work", svc: "deep" },
         { t: "text", h: "What does a deep clean cost?", p: [
           "We do a deep clean with 2 cleaners, with a minimum of {min:deep} hours of work. You pay {rate} per hour excl. VAT ({rateIncl} incl. VAT) for the work we do together.",
           "For a 2-bedroom flat of about 70 m² that usually comes to around **{p:deep2}** incl. VAT. With 2 cleaners we are at your home for about {t:deep2}. Lots of limescale, grease or mould? Choose that in the [calculator](/prices) and you see a fair estimate straight away.",
@@ -203,6 +207,7 @@ export const CONTENT = {
         { t: "list", h: "Boek dit als", items: ["Je verhuist en je borg terug wilt", "Je intrekt, voordat je meubels er zijn", "Je verhuurder bent, tussen twee huurders in"] },
         { t: "rooms", h: "Wat we schoonmaken, kamer voor kamer", svc: "move" },
         { t: "ba", h: "Voor en na", svc: "move" },
+        { t: "gallery", h: "Foto's van ons werk", svc: "move" },
         { t: "text", h: "Leeg of gemeubileerd", p: [
           "Een leeg huis is het snelst. Staan de meubels er nog? Kies dan **gemeubileerd** in de calculator. Dan maken we ook onder en achter alle meubels schoon, stofzuigen we bank, matras en bekleding en maken we de binnenkant van losse kasten schoon.",
         ] },
@@ -239,6 +244,7 @@ export const CONTENT = {
         { t: "list", h: "Book this when", items: ["You are moving out and want your deposit back", "You are moving in, before your furniture arrives", "You are a landlord between tenants"] },
         { t: "rooms", h: "What we clean, room by room", svc: "move" },
         { t: "ba", h: "Before and after", svc: "move" },
+        { t: "gallery", h: "Photos of our work", svc: "move" },
         { t: "text", h: "Empty or furnished", p: [
           "An empty home is quickest. Is the furniture still there? Choose **furnished** in the calculator. We then also clean under and behind all furniture, vacuum the sofa, mattress and upholstery, and clean inside freestanding cupboards.",
         ] },

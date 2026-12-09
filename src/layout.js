@@ -6,7 +6,7 @@ import { estimate, rateFor } from "../public/js/estimate.js";
 import { CONTENT, EX } from "./content.js";
 
 export const BASE = "https://cleaning.whistlesolutions.nl";
-export const OG_VERSION = "2"; // raise after remaking public/og, so apps fetch the new preview images
+export const OG_VERSION = "3"; // raise after remaking public/og, so apps fetch the new preview images
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export function tx(key, lang, vars = {}) {
   let s = TEXT[key]?.[lang === "en" ? 1 : 0] ?? "";
@@ -117,6 +117,13 @@ function block(b, ctx, faqs) {
           <span class="lbl l">${esc(tx("svcp.before", lang))}</span><span class="lbl r">${esc(tx("svcp.after", lang))}</span>
           <input type="range" min="0" max="100" value="50" aria-label="${esc(tx("svcp.drag", lang))}">
         </div></div></section>`;
+    }
+    case "gallery": {
+      // photos from Studio → Photos → Photo gallery; hidden when there are none
+      const slots = [1, 2, 3, 4, 5, 6].map((n) => `gal-${b.svc}-${n}`).filter((s) => ctx.photos[s]);
+      if (!slots.length) return "";
+      return `<section class="c-sec"><div class="wrap"><h2 class="c-h" style="margin-bottom: 24px">${h}</h2>
+        <div class="gallery">${slots.map((s, i) => `<a href="/photo/${s}?v=${ctx.photos[s]}" data-lightbox><img src="/photo/${s}?v=${ctx.photos[s]}" alt="${esc(h)} ${i + 1}" loading="lazy" decoding="async"></a>`).join("")}</div></div></section>`;
     }
     case "checklist": return `<section class="c-sec"><div class="wrap"><h2 class="c-h" style="margin-bottom: 24px">${h}</h2>${roomsHTML(b.groups, lang)}</div></section>`;
     case "faq":

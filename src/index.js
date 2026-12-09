@@ -159,7 +159,9 @@ const tokenText = (e) => JSON.stringify([e.inputs, e.price, e.onSiteMinutes]);
 
 // ---------- photos (uploaded in Studio, stored in D1) ----------
 export const PHOTO_SLOTS = ["hero", "why", "regular", "deep", "move",
-  "ba-regular-before", "ba-regular-after", "ba-deep-before", "ba-deep-after", "ba-move-before", "ba-move-after"];
+  "ba-regular-before", "ba-regular-after", "ba-deep-before", "ba-deep-after", "ba-move-before", "ba-move-after",
+  // photo gallery on each service page, up to 6 per service
+  ...["regular", "deep", "move"].flatMap((s) => [1, 2, 3, 4, 5, 6].map((n) => `gal-${s}-${n}`))];
 async function photoVersions(env) {
   try {
     const { results } = await env.DB.prepare("SELECT slot, updated_at FROM photos").all();
@@ -368,7 +370,7 @@ async function api(request, env, url) {
     if (path === "/api/admin/visits" && method === "GET") return json(await visitStats(env, Math.min(Math.max(Number(url.searchParams.get("days")) || 30, 1), 365)));
 
     if (path === "/api/admin/photos" && method === "GET") return json({ slots: PHOTO_SLOTS, photos: await photoVersions(env) });
-    const ph = path.match(/^\/api\/admin\/photos\/([a-z-]+)$/);
+    const ph = path.match(/^\/api\/admin\/photos\/([a-z0-9-]+)$/);
     if (ph && PHOTO_SLOTS.includes(ph[1]) && method === "PUT") {
       const type = request.headers.get("content-type") || "";
       if (!/^image\/(jpeg|png|webp)$/.test(type)) return bad("Upload a JPG, PNG or WebP image");
@@ -464,7 +466,7 @@ export default {
         return bad("Something went wrong. Please try again.", 500);
       }
     }
-    const pm = url.pathname.match(/^\/photo\/([a-z-]+)$/);
+    const pm = url.pathname.match(/^\/photo\/([a-z0-9-]+)$/);
     if (pm && PHOTO_SLOTS.includes(pm[1])) {
       try {
         const row = await env.DB.prepare("SELECT mime, data FROM photos WHERE slot = ?").bind(pm[1]).first();
