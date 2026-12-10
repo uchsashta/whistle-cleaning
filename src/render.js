@@ -9,6 +9,8 @@ const telHref = (phone) => {
   const d = String(phone || "").replace(/\s/g, "");
   return "tel:" + (d.startsWith("0") ? "+31" + d.slice(1) : d);
 };
+// Today's date in Amsterdam as YYYY-MM-DD.
+const amsterdamDate = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(new Date());
 const photoUrl = (slot, photos) => `/photo/${slot}${photos[slot] ? "?v=" + photos[slot] : ""}`;
 
 // Server-side version of the Services page content (the "regular" tab, as the page opens).
@@ -113,6 +115,14 @@ export function renderPage(res, { business = {}, photos = {}, rate, minHours = {
     .on("img[data-photo]", { element: (el) => el.setAttribute("src", photoUrl(el.getAttribute("data-photo"), photos)) })
     .on("#hero-img", { element: (el) => el.setAttribute("src", photoUrl("hero", photos)) })
     .on("#rate", { element: (el) => el.setInnerContent(rateText) })
+    // Seasonal ad on the home page: gone from its end date (Amsterdam time), English pictures on English pages
+    .on("#xmas", { element: (el) => { if (amsterdamDate() >= (el.getAttribute("data-until") || "")) el.remove(); } })
+    .on("#xmas source, #xmas img", {
+      element(el) {
+        if (!en) return;
+        for (const a of ["src", "srcset"]) { const v = el.getAttribute(a); if (v) el.setAttribute(a, v.replace("-nl.", "-en.")); }
+      },
+    })
     // Services page
     .on("#tabs", set(svc.tabs))
     .on("#p-img", { element: (el) => { el.setAttribute("src", photoUrl("regular", photos)); el.setAttribute("alt", svc.name); } })
