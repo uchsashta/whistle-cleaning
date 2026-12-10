@@ -76,15 +76,31 @@ h3 { font-weight: 600; margin: 0; }
 .hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hero .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,10,10,.78) 0%, rgba(10,10,10,.55) 45%, rgba(10,10,10,.12) 100%); }
 .hero-body { position: relative; margin-top: auto; padding-bottom: 64px; width: 100%; }
-/* seasonal ad at the top of the home page, under the menu */
-.xmas { position: relative; display: block; width: 100%; margin-top: 8px; margin-bottom: 48px; }
-.xmas img { width: 100%; height: auto; border-radius: 10px; box-shadow: 0 18px 50px rgba(0,0,0,.35); transition: transform .2s; }
-.xmas:hover img { transform: translateY(-2px); }
-@media (prefers-reduced-motion: reduce) { .xmas img { transition: none; } .xmas:hover img { transform: none; } }
-/* while the ad is on, it replaces the hero: no photo, and the headline stays only for search engines and screen readers */
-.hero:has(.xmas) { min-height: 0; background: var(--ink); }
+/* pre-Christmas top part (home page), laid out like the Christmas ad: bright photo on the right,
+   text on a soft cream wash on the left, info bar at the bottom, solid dark menu bar above */
+.hero:has(.xmas) { min-height: 0; background: var(--ink); color: #16181D; }
 .hero:has(.xmas) > img, .hero:has(.xmas) .shade { display: none; }
-.hero:has(.xmas) .hero-body { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.xmas { --green: #0E4A2B; position: relative; overflow: hidden; background: #F8EEE2; min-height: clamp(560px, 37.5vw, 760px); display: flex; }
+.xmas-fill { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(40px) brightness(1.05); }
+.xmas-bg { position: absolute; right: 0; top: 0; height: 100%; width: auto; max-width: none; aspect-ratio: 1672 / 941; object-fit: cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 30%); mask-image: linear-gradient(90deg, transparent 0, #000 30%); }
+.xmas::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(255,250,243,.55) 0%, rgba(255,250,243,.4) 40%, rgba(255,250,243,0) 58%); }
+.xmas-in { width: 100%; position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding-top: 64px; padding-bottom: 32px; }
+.xmas h1 { font-family: "Inter Tight", Inter, sans-serif; font-weight: 500; font-size: clamp(40px, 4.8vw, 72px); line-height: 1.02; letter-spacing: -0.03em; color: #16181D; max-width: none; }
+.xmas h1 em { display: block; font-style: normal; font-weight: 700; color: var(--green); }
+.xmas-sub { margin: 0.9em 0 0; font: italic 500 clamp(18px, 2vw, 28px)/1.25 "Inter Tight", Inter, sans-serif; letter-spacing: -0.01em; color: #2B2D33; }
+.xmas-swash { display: block; width: clamp(160px, 16vw, 240px); height: 12px; margin-top: 10px; }
+.xmas-swash path { fill: none; stroke: #C9A24A; stroke-width: 4; stroke-linecap: round; }
+.xmas-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.xmas-btns .btn { min-height: 46px; padding: 0 20px; font-size: 15px; }
+.xmas-btns .b-line-d { background: rgba(255,253,248,.7); }
+.xmas-info { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: min(100%, 720px); background: rgba(255,253,248,.82); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-radius: 16px; box-shadow: 0 10px 30px rgba(60,40,20,.12); }
+.xmas-info li { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px 6px; text-align: center; font-size: 14px; line-height: 1.25; font-weight: 500; color: #16181D; hyphens: none; }
+.xmas-info li + li { border-left: 1px solid rgba(22,24,29,.14); }
+.xmas-info svg { width: 26px; height: 26px; fill: none; stroke: #16181D; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.xmas-price { gap: 2px !important; }
+.xmas-price b { font-family: "Inter Tight", sans-serif; font-size: 28px; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; color: var(--green); }
+.xmas .nw { white-space: nowrap; }
 .hero .kicker { color: var(--white); }
 .hero h1 { max-width: 780px; }
 .facts { list-style: none; margin: 48px 0 0; padding: 24px 0 0; border-top: 1px solid rgba(255,255,255,.25); display: flex; flex-wrap: wrap; gap: 16px 56px; font-size: 16px; color: rgba(255,255,255,.86); }
@@ -312,7 +328,20 @@ a.chip { text-decoration: none; } a.chip:hover { background: var(--sun); border-
 
   /* home hero: photo bright on top, text on a dark fade at the bottom */
   .hero { min-height: 100svh; }
-  .xmas { margin-bottom: 24px; }
+  /* phones: like the tall ad, text on top, photo below with the info bar over its bottom edge */
+  .xmas { min-height: 0; }
+  .xmas-bg { top: auto; bottom: 0; left: 0; width: 100%; height: 62%; aspect-ratio: auto; object-position: 100% 50%;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 26%); mask-image: linear-gradient(180deg, transparent 0, #000 26%); }
+  .xmas::before { background: linear-gradient(180deg, rgba(255,250,243,.55) 0%, rgba(255,250,243,.45) 40%, rgba(255,250,243,.2) 50%, rgba(255,250,243,0) 58%); }
+  .xmas-in { padding-top: 32px; padding-bottom: 16px; gap: 0; }
+  .xmas h1 { font-size: 34px; }
+  .xmas-sub { font-size: 16px; }
+  .xmas-btns { margin-top: 20px; }
+  .hero .xmas-btns .btn { width: auto; min-height: 42px; padding: 0 14px; font-size: 14px; }
+  .xmas-info { margin-top: 300px; border-radius: 12px; }
+  .xmas-info li { padding: 10px 2px; gap: 4px; font-size: 10.5px; hyphens: manual; }
+  .xmas-info svg { width: 18px; height: 18px; }
+  .xmas-price b { font-size: 20px; }
   .hero > img { object-position: 58% center; }
   .hero .shade { background: linear-gradient(180deg, rgba(12,12,10,.55) 0%, rgba(12,12,10,0) 22%, rgba(12,12,10,0) 38%, rgba(12,12,10,.72) 62%, rgba(12,12,10,.94) 100%); }
   .hero-body { padding-bottom: 28px; }

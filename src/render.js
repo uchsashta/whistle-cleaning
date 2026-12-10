@@ -71,6 +71,9 @@ export function renderPage(res, { business = {}, photos = {}, rate, minHours = {
     head.push(`<link rel="alternate" hreflang="nl" href="${BASE}${route.nl}">`, `<link rel="alternate" hreflang="en" href="${BASE}${route.en}">`, `<link rel="alternate" hreflang="x-default" href="${BASE}${route.nl}">`);
   }
 
+  // #xmas comes before .hero-body in the page, so it decides for both
+  let xmasActive = false;
+  const xmasOn = (el) => (xmasActive = amsterdamDate() < (el.getAttribute("data-until") || ""));
   let rw = new HTMLRewriter()
     .on("html", { element: (el) => { el.setAttribute("lang", lang); if (route) el.setAttribute("data-lang", lang); } })
     .on("head", { element: (el) => el.append(head.join("\n"), { html: true }) })
@@ -115,14 +118,10 @@ export function renderPage(res, { business = {}, photos = {}, rate, minHours = {
     .on("img[data-photo]", { element: (el) => el.setAttribute("src", photoUrl(el.getAttribute("data-photo"), photos)) })
     .on("#hero-img", { element: (el) => el.setAttribute("src", photoUrl("hero", photos)) })
     .on("#rate", { element: (el) => el.setInnerContent(rateText) })
-    // Seasonal ad on the home page: gone from its end date (Amsterdam time), English pictures on English pages
-    .on("#xmas", { element: (el) => { if (amsterdamDate() >= (el.getAttribute("data-until") || "")) el.remove(); } })
-    .on("#xmas source, #xmas img", {
-      element(el) {
-        if (!en) return;
-        for (const a of ["src", "srcset"]) { const v = el.getAttribute(a); if (v) el.setAttribute(a, v.replace("-nl.", "-en.")); }
-      },
-    })
+    // Pre-Christmas top part on the home page: until its end date (Amsterdam time) it replaces the normal hero text
+    .on("#xmas", { element: (el) => { if (!xmasOn(el)) el.remove(); } })
+    .on(".hero-body", { element: (el) => { if (xmasActive) el.remove(); } })
+    .on(".xrate", { element: (el) => el.setInnerContent(rateText) })
     // Services page
     .on("#tabs", set(svc.tabs))
     .on("#p-img", { element: (el) => { el.setAttribute("src", photoUrl("regular", photos)); el.setAttribute("alt", svc.name); } })
