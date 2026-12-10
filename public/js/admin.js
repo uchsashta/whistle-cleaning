@@ -262,7 +262,7 @@ function renderSettings() {
     field("Phone", "business.phone", "tel"),
     field("KvK number", "business.kvk", "text"),
     field("VAT number", "business.vat", "text"),
-    field("Address", "business.address", "text"),
+    field("Address (only on invoices, not on the website)", "business.address", "text"),
     field("Google review link", "business.reviewUrl", "url"),
     field("IBAN (shown on invoices)", "business.iban", "text"),
   ].join("");

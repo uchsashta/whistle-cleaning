@@ -60,7 +60,6 @@ export function footerHTML(lang, business = {}) {
         <div class="col" style="margin-top: 20px">
           ${business.phone ? `<a href="${telHref}" data-phone>${esc(business.phone)}</a>` : ""}
           ${business.email ? `<a href="mailto:${esc(business.email)}" data-email>${esc(business.email)}</a>` : ""}
-          <span class="dim" data-address>${esc(business.address || "")}</span>
         </div>
       </div>
       <div class="col"><b class="fh" data-t="nav.services">${esc(t("nav.services"))}</b>${svc}${a("services", t("foot.compare"))}${a("prices", t("nav.prices"))}</div>

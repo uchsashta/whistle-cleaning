@@ -108,7 +108,7 @@ function allSlots(cfg, duration) {
 function publicConfig(cfg, photos) {
   const b = cfg.business || {};
   return {
-    business: { phone: b.phone, email: b.email, kvk: b.kvk, vat: b.vat, address: b.address },
+    business: { phone: b.phone, email: b.email, kvk: b.kvk, vat: b.vat },
     booking: { latestEnd: cfg.booking.latestEnd || cfg.booking.close, leadHours: cfg.booking.leadHours, maxDaysAhead: cfg.booking.maxDaysAhead },
     rate: rateFor(cfg, "regular") ?? rateFor(cfg, "deep"),
     addons: (cfg.addons || []).map((a) => ({ key: a.key, taskId: a.taskId, en: a.en, nl: a.nl })),
@@ -429,6 +429,19 @@ async function api(request, env, url) {
       if (Array.isArray(body.team)) set.team = JSON.stringify(body.team.map((n) => clean(n, 40)).filter(Boolean).slice(0, 10));
       if (body.final_cents !== undefined) set.final_cents = body.final_cents === null ? null : Math.max(0, Math.round(Number(body.final_cents) || 0));
       if (body.paid !== undefined) set.paid = body.paid ? 1 : 0;
+      // details changed in Studio (new date or time, other contact details, other service)
+      if (body.date !== undefined || body.start !== undefined || body.end !== undefined) {
+        if (!isDate(body.date) || !/^\d{2}:\d{2}$/.test(body.start || "") || !/^\d{2}:\d{2}$/.test(body.end || ""))
+          return bad("Date, start and end are required");
+        const s = toMin(body.start), e = toMin(body.end);
+        if (e <= s) return bad("End must be after start");
+        Object.assign(set, { date: body.date, start_min: s, end_min: e });
+      }
+      for (const [k, n] of [["name", 120], ["email", 160], ["phone", 40], ["address", 200], ["postcode", 12]])
+        if (body[k] !== undefined) set[k] = clean(body[k], n);
+      if (body.service !== undefined) set.service = SERVICES.includes(body.service) ? body.service : null;
+      if (body.cleaners !== undefined) set.cleaners = body.cleaners === "" || body.cleaners === null ? null : Math.min(Math.max(Math.round(Number(body.cleaners)) || 1, 1), 10);
+      if (body.price !== undefined) set.price_cents = body.price === "" || body.price === null || !Number.isFinite(Number(body.price)) ? null : Math.max(0, Math.round(Number(body.price) * 100));
       const keys = Object.keys(set);
       if (keys.length) await env.DB.prepare(`UPDATE bookings SET ${keys.map((k) => k + " = ?").join(", ")} WHERE id = ?`).bind(...keys.map((k) => set[k]), m[1]).run();
       return json({ ok: true });

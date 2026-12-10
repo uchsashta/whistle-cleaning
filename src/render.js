@@ -31,7 +31,6 @@ function servicesContent(minHours, lang) {
 
 // Business details for Google (LocalBusiness), from the Studio settings.
 function structuredData(business, rate, lang) {
-  const m = String(business.address || "").match(/^(.*?),\s*(\d{4}\s?[A-Z]{2})\s+(.+)$/);
   const data = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
@@ -53,7 +52,6 @@ function structuredData(business, rate, lang) {
   if (business.phone) data.telephone = telHref(business.phone).slice(4);
   if (business.email) data.email = business.email;
   if (business.vat) data.vatID = business.vat;
-  if (m) data.address = { "@type": "PostalAddress", streetAddress: m[1], postalCode: m[2], addressLocality: m[3], addressCountry: "NL" };
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 }
 
@@ -114,7 +112,6 @@ export function renderPage(res, { business = {}, photos = {}, rate, minHours = {
         el.setInnerContent(business.email);
       },
     })
-    .on("[data-address]", { element: (el) => el.setInnerContent(business.address || "") })
     .on("img[data-photo]", { element: (el) => el.setAttribute("src", photoUrl(el.getAttribute("data-photo"), photos)) })
     .on("#hero-img", { element: (el) => el.setAttribute("src", photoUrl("hero", photos)) })
     .on("#rate", { element: (el) => el.setInnerContent(rateText) })
