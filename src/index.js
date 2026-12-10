@@ -5,7 +5,7 @@ import { contentPage, sitemapXML } from "./layout.js";
 import { CONTENT } from "./content.js";
 import { routeForPath } from "../public/js/routes.js";
 import { calendar } from "../public/js/ics.js";
-import { estimate, rateFor, toMin, toHHMM, SERVICES } from "../public/js/estimate.js";
+import { estimate, rateFor, promoFor, toMin, toHHMM, SERVICES } from "../public/js/estimate.js";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -111,6 +111,7 @@ function publicConfig(cfg, photos) {
     business: { phone: b.phone, email: b.email, kvk: b.kvk, vat: b.vat },
     booking: { latestEnd: cfg.booking.latestEnd || cfg.booking.close, leadHours: cfg.booking.leadHours, maxDaysAhead: cfg.booking.maxDaysAhead },
     rate: rateFor(cfg, "regular") ?? rateFor(cfg, "deep"),
+    promo: promoFor(cfg),
     addons: (cfg.addons || []).map((a) => ({ key: a.key, taskId: a.taskId, en: a.en, nl: a.nl })),
     included: Object.fromEntries(SERVICES.map((s) => [s, cfg.tasks.filter((t) => t.in?.[s]).map((t) => t.id)])),
     minHours: Object.fromEntries(SERVICES.map((s) => [s, cfg.services?.[s]?.minHours ?? 0])),
@@ -126,6 +127,9 @@ function customerEstimate(e) {
     priceExcl: e.priceExcl,
     discountPct: e.discountPct,
     discountExcl: e.discountExcl,
+    promoPct: e.promoPct,
+    promoExcl: e.promoExcl,
+    promoUntil: e.promoUntil,
     vat: e.vat,
     vatRate: e.vatRate,
     price: e.price,
@@ -261,7 +265,7 @@ async function logEstimate(request, env, e, token) {
   if (!ua || BOT.test(ua)) return;
   const day = amsDay();
   const vid = await visitorId(env, day, request.headers.get("cf-connecting-ip") || "", ua);
-  const result = { price: e.price, priceExcl: e.priceExcl, discountPct: e.discountPct, workMinutes: e.workMinutes, billableMinutes: e.billableMinutes, onSiteMinutes: e.onSiteMinutes, cleaners: e.cleaners };
+  const result = { price: e.price, priceExcl: e.priceExcl, discountPct: e.discountPct, promoPct: e.promoPct, workMinutes: e.workMinutes, billableMinutes: e.billableMinutes, onSiteMinutes: e.onSiteMinutes, cleaners: e.cleaners };
   await env.DB.prepare("INSERT INTO estimates (id, ts, day, vid, inputs, result, token) VALUES (?,?,?,?,?,?,?)")
     .bind(crypto.randomUUID(), Date.now(), day, vid, JSON.stringify(e.inputs), JSON.stringify(result), token).run();
 }
@@ -506,6 +510,7 @@ export default {
         opts: {
           business: cfg.business, photos: await photoVersions(env),
           rate: rateFor(cfg, "regular") ?? rateFor(cfg, "deep"),
+          promo: promoFor(cfg),
           minHours: Object.fromEntries(SERVICES.map((x) => [x, cfg.services?.[x]?.minHours ?? 0])),
           lang: hit?.lang || "nl", route: hit?.route || null,
         },

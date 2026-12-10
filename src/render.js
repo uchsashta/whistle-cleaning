@@ -3,7 +3,7 @@
 // the language button is then a link to the same page in the other language.
 import { SVC, ADDONS } from "../public/js/services-data.js";
 import { localize } from "../public/js/routes.js";
-import { BASE, OG_VERSION, esc, tx, footerHTML } from "./layout.js";
+import { BASE, OG_VERSION, esc, tx, footerHTML, pctText, promoLine } from "./layout.js";
 
 const telHref = (phone) => {
   const d = String(phone || "").replace(/\s/g, "");
@@ -55,11 +55,16 @@ function structuredData(business, rate, lang) {
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 }
 
-export function renderPage(res, { business = {}, photos = {}, rate, minHours = {}, lang = "nl", route = null }) {
+export function renderPage(res, { business = {}, photos = {}, rate, promo = null, minHours = {}, lang = "nl", route = null }) {
   const en = lang === "en";
   const other = en ? "nl" : "en";
-  const rateText = rate ? "€" + String(rate).replace(".", en ? "." : ",") : "€25";
-  const fixedVars = { phone: business.phone || "", kvk: business.kvk || "", vat: business.vat || "", rate: rateText };
+  const euro = (n) => "€" + (n % 1 ? n.toFixed(2) : String(n)).replace(".", en ? "." : ",");
+  const fullRate = rate || 25;
+  // while a discount on all services runs (e.g. Christmas): the old rate struck through, then the new one
+  const nowRate = promo ? Math.round(fullRate * (100 - promo.pct)) / 100 : fullRate;
+  const rateText = euro(nowRate);
+  const rateHTML = promo ? `<s class="was">${esc(euro(fullRate))}</s> ${esc(rateText)}` : esc(rateText);
+  const fixedVars = { phone: business.phone || "", kvk: business.kvk || "", vat: business.vat || "", rate: rateText, pct: promo ? pctText(promo.pct, lang) : "" };
   const svc = servicesContent(minHours.regular, lang);
   const set = (html) => ({ element: (el) => el.setInnerContent(html, { html: true }) });
   const meta = route?.meta; // the static pages: home, services, prices, book
@@ -114,11 +119,20 @@ export function renderPage(res, { business = {}, photos = {}, rate, minHours = {
     })
     .on("img[data-photo]", { element: (el) => el.setAttribute("src", photoUrl(el.getAttribute("data-photo"), photos)) })
     .on("#hero-img", { element: (el) => el.setAttribute("src", photoUrl("hero", photos)) })
-    .on("#rate", { element: (el) => el.setInnerContent(rateText) })
+    .on("#rate", set(rateHTML))
+    .on("#m-facts", {
+      element(el) {
+        const key = promo ? "home.mfactsPromo" : "home.mfacts";
+        el.setAttribute("data-t", key);
+        el.setAttribute("data-v", JSON.stringify(promo ? { rate: rateText, pct: fixedVars.pct } : { rate: rateText }));
+        el.setInnerContent(tx(key, lang, fixedVars));
+      },
+    })
+    .on("#promo-badge", { element: (el) => { if (promo) { el.removeAttribute("hidden"); el.setInnerContent(promoLine(promo, lang)); } } })
     // Pre-Christmas top part on the home page: until its end date (Amsterdam time) it replaces the normal hero text
     .on("#xmas", { element: (el) => { if (!xmasOn(el)) el.remove(); } })
     .on(".hero-body", { element: (el) => { if (xmasActive) el.remove(); } })
-    .on(".xrate", { element: (el) => el.setInnerContent(rateText) })
+    .on(".xrate", set(rateHTML))
     // Services page
     .on("#tabs", set(svc.tabs))
     .on("#p-img", { element: (el) => { el.setAttribute("src", photoUrl("regular", photos)); el.setAttribute("alt", svc.name); } })

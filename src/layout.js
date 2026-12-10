@@ -2,7 +2,7 @@
 import { TEXT } from "../public/js/text.js";
 import { SVC } from "../public/js/services-data.js";
 import { ROUTES, AREAS, routeById, localize } from "../public/js/routes.js";
-import { estimate, rateFor } from "../public/js/estimate.js";
+import { estimate, rateFor, promoFor } from "../public/js/estimate.js";
 import { CONTENT, EX } from "./content.js";
 
 export const BASE = "https://cleaning.whistlesolutions.nl";
@@ -17,17 +17,34 @@ const L = (pair, lang) => pair[lang === "en" ? 1 : 0];
 const url = (id, lang) => routeById(id)[lang];
 const money = (n, lang, dec = 0) => "€" + (dec ? n.toFixed(2) : String(Math.round(n))).replace(".", lang === "en" ? "." : ",");
 
+// "10" → "10", "7.5" → "7,5" in Dutch; "2026-12-24" → "24 december" / "24 December"
+export const pctText = (n, lang) => String(n).replace(".", lang === "en" ? "." : ",");
+export const dayMonth = (ymd, lang) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd || "")) return "";
+  return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "nl-NL", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(ymd + "T12:00:00Z"));
+};
+
+// "10% kerstkorting op alle diensten t/m 24 december"
+export const promoLine = (promo, lang) => tx("promo.badge", lang, { pct: pctText(promo.pct, lang) }) + (promo.until ? " " + tx("promo.until", lang, { date: dayMonth(promo.until, lang) }) : "");
+
 // ---------- text with tokens, **bold** and [links](/path)
+// While a discount on all services runs (e.g. Christmas), prices show as "~~old~~ new":
+// rich() strikes the old price through, plain() keeps only the new one.
+const r2 = (n) => Math.round(n * 100) / 100;
 function fill(s, ctx) {
   const { cfg, lang } = ctx;
+  const promo = promoFor(cfg);
+  const off = (n) => (promo ? r2(n * (1 - promo.pct / 100)) : n);
+  const deal = (full, now) => (promo && full !== now ? `~~${full}~~ ${now}` : now);
   return s.replace(/\{(rate|rateIncl|min|p|t|c)(?::([\w-]+))?\}/g, (all, k, arg) => {
     const rate = rateFor(cfg, "regular") ?? 25;
     const vat = Number(cfg.params?.vatRate ?? 0.09);
-    if (k === "rate") return money(rate, lang, rate % 1 ? 2 : 0);
-    if (k === "rateIncl") return money(rate * (1 + vat), lang, 2);
+    const m = (n) => money(n, lang, n % 1 ? 2 : 0);
+    if (k === "rate") return deal(m(rate), m(off(rate)));
+    if (k === "rateIncl") return deal(money(r2(rate * (1 + vat)), lang, 2), money(r2(off(rate) * (1 + vat)), lang, 2));
     if (k === "min") return String(cfg.services?.[arg]?.minHours ?? (arg === "regular" ? 2 : 3)).replace(".", lang === "en" ? "." : ",");
     const e = estimate(cfg, EX[arg] || {});
-    if (k === "p") return e.price == null ? "–" : money(e.price, lang);
+    if (k === "p") return e.price == null ? "–" : deal(money(r2(e.price + (e.promoExcl || 0) * (1 + e.vatRate)), lang), money(e.price, lang));
     if (k === "c") return String(e.cleaners);
     const h = e.onSiteMinutes / 60;
     const hs = String(Math.round(h * 2) / 2).replace(".", lang === "en" ? "." : ",");
@@ -36,6 +53,7 @@ function fill(s, ctx) {
 }
 export function rich(s, ctx) {
   return esc(fill(s, ctx))
+    .replace(/~~(.+?)~~/g, '<s class="was">$1</s>')
     .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
     .replace(/\[(.+?)\]\((.+?)\)/g, (m, text, href) => {
       const h = href.replace(/&amp;/g, "&");
@@ -43,7 +61,7 @@ export function rich(s, ctx) {
       return `<a href="${esc(localize(h, ctx.lang))}" class="lnk">${text}</a>`;
     });
 }
-const plain = (s, ctx) => fill(s, ctx).replace(/\*\*(.+?)\*\*/g, "$1").replace(/\[(.+?)\]\((.+?)\)/g, "$1");
+const plain = (s, ctx) => fill(s, ctx).replace(/~~(.+?)~~ /g, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/\[(.+?)\]\((.+?)\)/g, "$1");
 
 // ---------- shared footer (all pages)
 export function footerHTML(lang, business = {}) {
@@ -196,7 +214,9 @@ export function contentPage(id, lang, { cfg, business = {}, photos = {} }) {
 
   const t = (k) => esc(tx(k, lang));
   const date = c.date ? new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "nl-NL", { day: "numeric", month: "long", year: "numeric" }).format(new Date(c.date)) : "";
-  const facts = x.facts ? `<ul class="c-facts">${x.facts.map((f) => `<li>${esc(fill(f, ctx))}</li>`).join("")}</ul>` : "";
+  const promo = promoFor(ctx.cfg);
+  const promoFact = promo && x.facts ? `<li class="promo-fact">${esc(promoLine(promo, lang))}</li>` : "";
+  const facts = x.facts ? `<ul class="c-facts">${promoFact}${x.facts.map((f) => `<li><span>${rich(f, ctx)}</span></li>`).join("")}</ul>` : "";
   const isTips = c.kind === "tips";
 
   return `<!doctype html>

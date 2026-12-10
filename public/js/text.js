@@ -43,6 +43,12 @@ export const TEXT = {
   "xmas.s2": ["Diepte\u00ADreiniging", "Deep detailed cleaning"],
   "xmas.s3": ["Verhuis\u00ADschoon\u00ADmaak", "Move-in/out cleaning"],
   "xmas.from": ["Vanaf", "From"],
+  // time-limited discount on all services (percentage and end date are set in Studio)
+  "promo.badge": ["{pct}% kerstkorting op alle diensten", "{pct}% Christmas discount on all services"],
+  "promo.until": ["t/m {date}", "until {date}"],
+  "promo.short": ["{pct}% kerstkorting", "{pct}% Christmas discount"],
+  "calc.promo": ["Kerstkorting {pct}%", "Christmas discount {pct}%"],
+  "home.mfactsPromo": ["Vanaf {rate} per uur ({pct}% kerstkorting) · Elke dag 07:00–22:00", "From {rate} per hour ({pct}% Christmas discount) · Every day 07:00–22:00"],
   "home.kicker": ["Schoonmaakbedrijf in Amsterdam", "Cleaning company in Amsterdam"],
   "home.h1": ["Een smetteloos huis, door een vast professioneel team.", "A spotless home, by a regular professional team."],
   "home.lede": ["Getrainde schoonmakers, een vaste werkwijze en alle apparatuur mee.", "Trained cleaners, a set way of working and all equipment brought."],

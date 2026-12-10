@@ -52,6 +52,20 @@ function unitQuantities(cfg, i) {
   };
 }
 
+// Today's date in Amsterdam as YYYY-MM-DD (works in the browser and in the Worker).
+export const amsterdamToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(new Date());
+
+// A time-limited discount on all services (e.g. Christmas), set in Studio: { pct, from, until } (dates inclusive).
+// Returns { pct, until } while it runs, else null.
+export function promoFor(cfg, today = amsterdamToday()) {
+  const p = (cfg && cfg.promo) || {};
+  const pct = Math.min(num(p.pct, 0), 100);
+  if (!pct) return null;
+  if (p.from && today < p.from) return null;
+  if (p.until && today > p.until) return null;
+  return { pct, until: p.until || "" };
+}
+
 export function rateFor(cfg, service) {
   const r = ((cfg.services || {})[service] || {}).rate;
   const n = Number(r);
@@ -107,7 +121,11 @@ export function estimate(cfg, rawInputs) {
   const discountPct = i.service === "regular" ? Math.min(num((cfg.discounts || {})[i.frequency], 0), 100) : 0;
   const fullExcl = rate === null ? null : r2((billableMinutes / 60) * rate);
   const discountExcl = fullExcl === null ? null : r2(fullExcl * discountPct / 100);
-  const priceExcl = fullExcl === null ? null : r2(fullExcl - discountExcl);
+  // then the time-limited discount on all services (e.g. Christmas), on what is left
+  const promo = promoFor(cfg);
+  const promoPct = promo ? promo.pct : 0;
+  const promoExcl = fullExcl === null ? null : r2((fullExcl - discountExcl) * promoPct / 100);
+  const priceExcl = fullExcl === null ? null : r2(fullExcl - discountExcl - promoExcl);
   const vat = priceExcl === null ? null : r2(priceExcl * vatRate);
   const price = priceExcl === null ? null : r2(priceExcl + vat);
 
@@ -125,6 +143,9 @@ export function estimate(cfg, rawInputs) {
     vatRate,
     discountPct,
     discountExcl,
+    promoPct, // time-limited discount on all services, percent (0 when none runs)
+    promoExcl,
+    promoUntil: promo ? promo.until : "",
     priceExcl,
     vat,
     price, // euros incl. VAT, or null when the admin has not set a rate yet

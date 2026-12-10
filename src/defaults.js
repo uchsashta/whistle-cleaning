@@ -1320,6 +1320,7 @@ export const DEFAULT_CONFIG = {
   "move_furnished": { "cleaners": 2, "minHours": 3, "rate": 25 }
  },
  "discounts": { "weekly": 10, "biweekly": 7.5, "fourweekly": 5 },
+ "promo": { "pct": 10, "from": "", "until": "2026-12-24" },
  "booking": {
   "open": "07:00",
   "close": "22:00",

@@ -1,4 +1,4 @@
-import { T, $, $$, esc, lang, onLang, api, config, euro, hours } from "./common.js";
+import { T, $, $$, esc, lang, onLang, api, config, euro, hours, pctText, promoLine } from "./common.js";
 
 const s = {
   step: 1, service: "regular", frequency: "biweekly", studio: false,
@@ -46,6 +46,10 @@ function render() {
   }).join("");
   $("#conds").innerHTML = ["normal", "dirty", "very_dirty"].map((c) =>
     `<button type="button" class="opt" data-cond="${c}" aria-pressed="${s.condition === c}"><b>${esc(T("cond." + c))}</b><span>${esc(T("cond." + c + ".s"))}</span></button>`).join("");
+  // time-limited discount on all services (e.g. Christmas): banner above the calculator
+  const promo = result?.estimate?.promoPct ? { pct: result.estimate.promoPct, until: result.estimate.promoUntil } : cfg?.promo;
+  $("#promo").hidden = !promo;
+  if (promo) $("#promo").textContent = "🎄 " + promoLine(promo);
   $("#back").hidden = s.step === 1;
   $("#next").textContent = s.step === 4 ? T("cta.total") : T("calc.next");
   if (result) showResult();
@@ -63,15 +67,22 @@ function showResult() {
   if (e.price === null) {
     $("#r-total").textContent = T("calc.noPrice");
     $(".bd dl").hidden = true;
+    $("#r-was").hidden = true;
   } else {
     $(".bd dl").hidden = false;
     $("#r-total").textContent = euro(e.price);
     $("#r-total2").textContent = euro(e.price);
-    const disc = e.discountExcl || 0;
-    $("#r-excl").textContent = euro(e.priceExcl + disc);
+    const disc = e.discountExcl || 0, promo = e.promoExcl || 0;
+    $("#r-excl").textContent = euro(e.priceExcl + disc + promo);
     $("#r-discl").hidden = $("#r-disc").hidden = !disc;
-    $("#r-discl").textContent = T("calc.discount", { pct: String(e.discountPct).replace(".", lang === "en" ? "." : ",") });
+    $("#r-discl").textContent = T("calc.discount", { pct: pctText(e.discountPct) });
     $("#r-disc").textContent = "−" + euro(disc);
+    $("#r-promol").hidden = $("#r-promo").hidden = !promo;
+    $("#r-promol").textContent = T("calc.promo", { pct: pctText(e.promoPct) });
+    $("#r-promo").textContent = "−" + euro(promo);
+    // the total without the time-limited discount, struck through above the new total
+    $("#r-was").hidden = !promo;
+    if (promo) $("#r-was").innerHTML = `<s>${esc(euro(Math.round((e.price + promo * (1 + (e.vatRate ?? 0.09))) * 100) / 100))}</s> <span>${esc(T("promo.short", { pct: pctText(e.promoPct) }))}</span>`;
     $("#r-vat").textContent = euro(e.vat);
   }
   const vatPct = String(Math.round((e.vatRate ?? 0.09) * 1000) / 10).replace(".", lang === "en" ? "." : ",");
