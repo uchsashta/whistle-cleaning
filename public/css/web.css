@@ -80,6 +80,7 @@ h3 { font-weight: 600; margin: 0; }
    text on a soft cream wash on the left, info bar at the bottom, solid dark menu bar above */
 .hero:has(.xmas) { min-height: 0; background: var(--ink); color: #16181D; }
 .hero:has(.xmas) > img, .hero:has(.xmas) .shade { display: none; }
+.hero:has(.xmas) .hdr { background: #0E4A2B; } /* Christmas green header, the same green as the headline */
 .xmas { --green: #0E4A2B; position: relative; overflow: hidden; background: #F8EEE2; min-height: clamp(560px, 37.5vw, 760px); display: flex; }
 .xmas-fill { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(40px) brightness(1.05); }
 .xmas-bg { position: absolute; right: 0; top: 0; height: 100%; width: auto; max-width: none; aspect-ratio: 1672 / 941; object-fit: cover;
