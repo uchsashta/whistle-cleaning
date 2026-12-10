@@ -372,6 +372,7 @@ function detailHTML(b) {
     <span class="muted">${longDate(b.date)}</span>
     <h2 class="sh-time">${toHHMM(b.start_min)}–${toHHMM(b.end_min)}</h2>
     <b class="sh-name">${esc(block ? "Blocked time" : b.name || "—")}</b>
+    <button type="button" class="btn b-line-d small sh-edit" data-edit="${b.id}">Edit details</button>
     ${block ? "" : `<span class="muted">${[SVC_LABEL[b.service], b.service === "regular" && b.frequency ? FREQ_LABEL[b.frequency] : "", b.cleaners ? b.cleaners + (b.cleaners > 1 ? " cleaners" : " cleaner") : ""].filter(Boolean).join(" · ")}</span>`}
   </section>
   ${block ? "" : `<div class="sh-acts">
@@ -385,7 +386,7 @@ function detailHTML(b) {
     ${row("Address", maps ? `<a href="${maps}" target="_blank" rel="noopener">${esc(b.address)}</a>` : "")}
     ${row("Phone", b.phone ? `<a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>` : "")}
     ${row("Email", b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : "")}
-    ${row("Estimate", b.price_cents != null ? eur(b.price_cents / 100) + " incl. VAT" : "")}
+    ${row("Price", b.price_cents != null ? eur(b.price_cents / 100) + " incl. VAT" : "")}
     ${row("Home", esc(inputs))}
     ${row("Booked", (b.kind === "online" ? "Online" : "Added by you") + (created ? " · " + created : ""))}
     ${row("Reference", esc(b.ref))}
@@ -423,6 +424,71 @@ function recordHTML(b) {
     <button type="button" class="btn b-ink small" data-record-save="${b.id}" style="align-self: flex-start">Save note</button>
   </section>`;
 }
+// change any detail of a booking: date, time, customer, service, price (typed in, not calculated)
+function editHTML(b) {
+  const block = b.kind === "block";
+  const v = (x) => esc(x ?? "");
+  const f = (label, name, val, type = "text", extra = "") => `<label class="field">${label}<input name="${name}" type="${type}" value="${v(val)}" ${extra}></label>`;
+  const price = finalCents(b);
+  return `<button type="button" class="sh-back" data-edit-cancel="${b.id}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back without saving</button>
+  <form class="card sh-form" data-edit-form="${b.id}">
+    <h3>${block ? "Edit blocked time" : "Edit booking"}</h3>
+    <div class="grid3">
+      ${f("Date", "date", b.date, "date", "required")}
+      ${f("Start", "start", toHHMM(b.start_min), "time", 'step="900" required')}
+      ${f("End", "end", toHHMM(b.end_min), "time", 'step="900" required')}
+    </div>
+    ${block ? "" : `<div class="grid3">
+      ${f("Price (€ incl. VAT)", "price", price == null ? "" : (price / 100).toFixed(2), "number", 'min="0" step="0.01" inputmode="decimal"')}
+      <label class="field">Service<select name="service"><option value="">—</option>${Object.entries(SVC_LABEL).map(([k, l]) => `<option value="${k}" ${k === b.service ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      ${f("Cleaners", "cleaners", b.cleaners, "number", 'min="1" max="10" step="1"')}
+      ${f("Name", "name", b.name)}
+      ${f("Phone", "phone", b.phone, "tel")}
+      ${f("Email", "email", b.email, "email")}
+      ${f("Address", "address", b.address)}
+      ${f("Postcode", "postcode", b.postcode)}
+    </div>`}
+    <label class="field">${block ? "Note" : "Customer notes"}<textarea name="notes" rows="3">${v(b.notes)}</textarea></label>
+    ${block ? "" : `<p class="hint" style="margin: 0">The price is what you type here, nothing is calculated. It is also the price on the invoice.</p>`}
+    <p class="err" data-edit-err hidden></p>
+    <button class="btn b-ink" type="submit">Save changes</button>
+  </form>`;
+}
+document.addEventListener("click", (e) => {
+  const ed = e.target.closest("[data-edit]");
+  if (ed) {
+    const b = shown.find((x) => String(x.id) === ed.dataset.edit);
+    if (b) { $("#sheet-body").innerHTML = editHTML(b); $("#sheet").scrollTop = 0; }
+  }
+  const c = e.target.closest("[data-edit-cancel]");
+  if (c) openSheet(c.dataset.editCancel);
+});
+document.addEventListener("submit", async (e) => {
+  const form = e.target.closest("[data-edit-form]");
+  if (!form) return;
+  e.preventDefault();
+  const id = form.dataset.editForm;
+  const data = Object.fromEntries(new FormData(form).entries());
+  const err = $("[data-edit-err]", form);
+  try {
+    await api(`/api/admin/bookings/${id}`, "PATCH", data);
+    // show the new details right away (also when opened from Customers), then refresh the list behind it
+    const b = shown.find((x) => String(x.id) === id);
+    const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    const cents = data.price === undefined ? undefined : data.price === "" ? null : Math.round(Number(data.price) * 100);
+    if (b) Object.assign(b, data, { start_min: toMin(data.start), end_min: toMin(data.end) },
+      data.service !== undefined ? { service: data.service || null } : {},
+      data.cleaners !== undefined ? { cleaners: data.cleaners === "" ? null : Number(data.cleaners) } : {},
+      cents !== undefined ? { price_cents: cents, final_cents: cents } : {});
+    openSheet(id);
+    const list = shown;
+    await loadBookings();
+    if (!shown.some((x) => String(x.id) === id)) shown = list;
+  } catch (x) {
+    err.textContent = x.message;
+    err.hidden = false;
+  }
+});
 async function patchBooking(id, data) {
   await api(`/api/admin/bookings/${id}`, "PATCH", data);
   const b = shown.find((x) => String(x.id) === String(id));

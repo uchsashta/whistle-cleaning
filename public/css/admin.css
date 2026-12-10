@@ -359,3 +359,8 @@ body.noscroll { overflow: hidden; }
 .gal-row { padding: 16px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
 .gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 @media (max-width: 700px) { .gal-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .gal-grid .photo { display: flex; flex-direction: column; padding: 0; border: 0; min-width: 0; } .gal-grid .photo .pic { width: 100%; } }
+
+/* booking sheet: edit details */
+.sh-edit { align-self: flex-start; margin-top: 6px; }
+.sh-form { padding: 20px; gap: 14px; }
+.sh-form h3 { margin: 0; }

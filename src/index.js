@@ -441,7 +441,8 @@ async function api(request, env, url) {
         if (body[k] !== undefined) set[k] = clean(body[k], n);
       if (body.service !== undefined) set.service = SERVICES.includes(body.service) ? body.service : null;
       if (body.cleaners !== undefined) set.cleaners = body.cleaners === "" || body.cleaners === null ? null : Math.min(Math.max(Math.round(Number(body.cleaners)) || 1, 1), 10);
-      if (body.price !== undefined) set.price_cents = body.price === "" || body.price === null || !Number.isFinite(Number(body.price)) ? null : Math.max(0, Math.round(Number(body.price) * 100));
+      // the price is whatever the owner types (no calculation); it is also the price charged
+      if (body.price !== undefined) set.price_cents = set.final_cents = body.price === "" || body.price === null || !Number.isFinite(Number(body.price)) ? null : Math.max(0, Math.round(Number(body.price) * 100));
       const keys = Object.keys(set);
       if (keys.length) await env.DB.prepare(`UPDATE bookings SET ${keys.map((k) => k + " = ?").join(", ")} WHERE id = ?`).bind(...keys.map((k) => set[k]), m[1]).run();
       return json({ ok: true });
