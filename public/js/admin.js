@@ -111,6 +111,8 @@ function renderRates() {
   $("#rates").innerHTML = SERVICES.map((s) => field(SVC_LABEL[s], `services.${s}.rate`, "number", nullable)).join("");
   $("#discounts").innerHTML = FREQUENCIES.filter((f) => f !== "oneoff")
     .map((f) => field(`Regular, ${FREQ_LABEL[f]} (%)`, `discounts.${f}`, "number", 'step="0.5" min="0" max="100"')).join("");
+  $("#promo").innerHTML = field("Discount (%)", "promo.pct", "number", 'step="0.5" min="0" max="100"')
+    + field("First day (empty = now)", "promo.from", "date") + field("Last day", "promo.until", "date");
 }
 function renderServices() {
   $("#svc-table").innerHTML = `<tr><th>Service</th><th>Cleaners sent</th><th>Minimum hours billed</th></tr>` +
@@ -239,6 +241,7 @@ function runTest() {
       <tr><td>Cleaners · on site</td><td>${e.cleaners} · ${hm(e.onSiteMinutes)}</td></tr>
       <tr><td>Rate (excl. VAT)</td><td>${e.rate === null ? "<i>not set</i>" : eur(e.rate) + "/h"}</td></tr>
       ${e.discountExcl ? `<tr><td>Discount ${e.discountPct}%</td><td>−${eur(e.discountExcl)} excl. VAT</td></tr>` : ""}
+      ${e.promoExcl ? `<tr><td>Christmas discount ${e.promoPct}%</td><td>−${eur(e.promoExcl)} excl. VAT</td></tr>` : ""}
       <tr><td>Excl. VAT · VAT</td><td>${e.price === null ? "—" : eur(e.priceExcl) + " · " + eur(e.vat)}</td></tr>
       <tr class="big"><td>Customer sees</td><td>${e.price === null ? "On request" : eur(e.price)}</td></tr>
     </table>
@@ -1013,7 +1016,7 @@ async function loadPriceChecks() {
   $("#pc-list").innerHTML = list.length ? list.map((r) => `<div class="pc">
       <div class="pc-top"><b>${new Date(r.ts).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" })}</b>
         <span class="chip ${r.booked_ref ? "st-confirmed" : ""}">${r.booked_ref ? "Booked " + esc(r.booked_ref) : "Not booked"}</span></div>
-      <div><b>${esc(SVC_LABEL[r.i.service] || "")}</b>${r.i.service === "regular" ? " · " + FREQ_SHORT[r.i.frequency] : ""} → <b>${r.o.price == null ? "price on request" : eur(r.o.price)}</b>${r.o.discountPct ? ` (${r.o.discountPct}% off)` : ""}, ${Math.round((r.o.billableMinutes || 0) / 6) / 10} h work, ${r.o.cleaners} cleaner${r.o.cleaners > 1 ? "s" : ""}</div>
+      <div><b>${esc(SVC_LABEL[r.i.service] || "")}</b>${r.i.service === "regular" ? " · " + FREQ_SHORT[r.i.frequency] : ""} → <b>${r.o.price == null ? "price on request" : eur(r.o.price)}</b>${r.o.discountPct ? ` (${r.o.discountPct}% off)` : ""}${r.o.promoPct ? ` (${r.o.promoPct}% Christmas)` : ""}, ${Math.round((r.o.billableMinutes || 0) / 6) / 10} h work, ${r.o.cleaners} cleaner${r.o.cleaners > 1 ? "s" : ""}</div>
       <div class="muted">${esc(describeInputs(r.i))}</div>
     </div>`).join("") : `<p class="hint" style="margin: 0">Nothing here yet.</p>`;
 }

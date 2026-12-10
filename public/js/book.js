@@ -1,4 +1,4 @@
-import { T, $, $$, esc, lang, onLang, api, config, euro, hours } from "./common.js";
+import { T, $, $$, esc, lang, onLang, api, config, euro, hours, pctText } from "./common.js";
 
 // Booking is only possible with an estimate the customer has seen (saved by the prices page).
 let est = null;
@@ -37,7 +37,8 @@ function buildDays() {
 function renderSummary() {
   $("#sum-svc").textContent = svcName();
   $("#sum-time").textContent = T("book.time", { h: hours(est.estimate.onSiteMinutes) });
-  $("#sum-price").textContent = est.estimate.price === null ? T("calc.noPrice") : T("book.price", { p: euro(est.estimate.price) });
+  $("#sum-price").textContent = est.estimate.price === null ? T("calc.noPrice") : T("book.price", { p: euro(est.estimate.price) })
+    + (est.estimate.price !== null && est.estimate.promoPct ? " · " + T("promo.short", { pct: pctText(est.estimate.promoPct) }) : "");
 }
 
 function renderPick() {

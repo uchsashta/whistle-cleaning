@@ -59,6 +59,7 @@
         <div class="xmas-copy">
           <h1><span data-t="xmas.h1a"></span> <em data-t="xmas.h1b"></em></h1>
           <p class="xmas-sub" data-t="xmas.sub"></p>
+          <p class="xmas-promo" id="promo-badge" hidden></p>
           <svg class="xmas-swash" viewBox="0 0 300 16" preserveAspectRatio="none" aria-hidden="true"><path d="M4 12 C80 2 200 2 296 9"/></svg>
           <div class="xmas-btns">
             <a href="/prices" class="btn b-gold" data-t="cta.total"></a>
@@ -184,18 +185,27 @@
   <footer class="ftr"></footer>
 
   <script type="module">
-    import { config, photo, $$, $, T } from "/js/common.js";
+    import { config, photo, $$, $, T, esc, rateText, pctText, promoLine } from "/js/common.js";
     config().then((cfg) => {
       if (!cfg) return;
       $$("[data-photo]").forEach((img) => (img.src = photo(img.dataset.photo, cfg)));
       $("#hero-img").src = photo("hero", cfg);
       if (cfg.rate) {
-        const rate = "€" + String(cfg.rate).replace(".", ",");
-        $("#rate").textContent = rate;
-        $$(".xrate").forEach((el) => (el.textContent = rate));
-        $("#m-facts").dataset.v = JSON.stringify({ rate });
-        $("#m-facts").textContent = T("home.mfacts", { rate });
+        // while a discount on all services runs (e.g. Christmas): old rate struck through, then the new one
+        const p = cfg.promo, now = p ? Math.round(cfg.rate * (100 - p.pct)) / 100 : cfg.rate;
+        const rate = rateText(now);
+        const html = p ? `<s class="was">${esc(rateText(cfg.rate))}</s> ${esc(rate)}` : esc(rate);
+        if ($("#rate")) $("#rate").innerHTML = html;
+        $$(".xrate").forEach((el) => (el.innerHTML = html));
+        const mf = $("#m-facts");
+        if (mf) {
+          mf.dataset.t = p ? "home.mfactsPromo" : "home.mfacts";
+          mf.dataset.v = JSON.stringify(p ? { rate, pct: pctText(p.pct) } : { rate });
+          mf.textContent = T(mf.dataset.t, JSON.parse(mf.dataset.v));
+        }
       }
+      const badge = $("#promo-badge");
+      if (badge) { badge.hidden = !cfg.promo; if (cfg.promo) badge.textContent = promoLine(cfg.promo); }
     });
   </script>
 </body>

@@ -23,6 +23,15 @@ export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const euro = (n) => new Intl.NumberFormat(lang === "en" ? "en-IE" : "nl-NL", { style: "currency", currency: "EUR" }).format(n);
+// "€25", "€22,50" (Dutch) / "€22.50" (English)
+export const rateText = (n) => "€" + (n % 1 ? Number(n).toFixed(2) : String(n)).replace(".", lang === "en" ? "." : ",");
+export const pctText = (n) => String(n).replace(".", lang === "en" ? "." : ",");
+// "2026-12-24" → "24 december" / "24 December"
+export const dayMonth = (ymd) => /^\d{4}-\d{2}-\d{2}$/.test(ymd || "")
+  ? new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "nl-NL", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(ymd + "T12:00:00Z"))
+  : "";
+// "10% kerstkorting op alle diensten t/m 24 december" (promo from the public config or an estimate)
+export const promoLine = (promo) => T("promo.badge", { pct: pctText(promo.pct) }) + (promo.until ? " " + T("promo.until", { date: dayMonth(promo.until) }) : "");
 export const hours = (min) => T("hours", { h: Math.floor(min / 60), m: String(Math.round(min) % 60).padStart(2, "0") });
 
 export async function api(path, body) {
