@@ -26,7 +26,7 @@
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .grid3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 16px; }
 .studio .field { font-size: 14px; }
-.studio .field input, .studio .field select, .studio .field textarea, .tbl input:not([type=checkbox]), .tbl select {
+.studio .field input, .studio .field select, .studio .field textarea, .tbl input:not([type=checkbox]), .tbl select, .tbl textarea {
   border: 1px solid var(--line-2); border-radius: 6px; padding: 9px 11px; font: 500 15px Inter, sans-serif; background: var(--white); width: 100%; min-height: 42px;
 }
 
@@ -59,6 +59,27 @@
 .tbl td.c { text-align: center; }
 .tbl input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); }
 .tbl .min { width: 72px; }
+.tbl textarea.grow { display: block; resize: none; overflow: hidden; line-height: 1.35; }
+/* add-on and task tables: columns keep enough room to read what is in the boxes */
+.tbl td.w-id { min-width: 80px; } .tbl td.w-key { min-width: 120px; } .tbl td.w-min { min-width: 80px; }
+.tbl td.w-txt { min-width: 220px; } .tbl td select { min-width: 96px; }
+/* phones: each add-on and task is a card with labelled boxes instead of a squeezed table row */
+@media (max-width: 700px) {
+  .tbl.cards, .tbl.cards tbody { display: block; border: 0; background: none; }
+  .tbl.cards thead, .tbl.cards tr:has(th) { display: none; }
+  .tbl.cards tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; background: var(--white); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .tbl.cards td { border: 0; padding: 0; min-width: 0; }
+  .tbl.cards td[data-l]::before { content: attr(data-l); display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .tbl.cards td.w-txt { grid-column: 1 / -1; }
+  .tbl.cards td select { min-width: 0; }
+  .tbl.cards .min { width: 100%; }
+  .tbl.cards.tasks td:not([class]) { grid-column: span 3; } /* area and unit dropdowns next to ID and minutes */
+  .tbl.cards.addons td { grid-column: span 2; }
+  .tbl.cards.addons td.w-txt, .tbl.cards.addons td.del { grid-column: 1 / -1; }
+  .tbl.cards td.c { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .tbl.cards td.c::before { font-size: 11px; line-height: 1.2; min-height: 2.4em; }
+  .tbl.cards td.del { grid-column: 1 / -1; justify-self: end; margin: -4px 0 -6px; }
+}
 .tasks td:nth-child(3) input, .tasks td:nth-child(4) input { min-width: 200px; }
 .x { border: 0; background: transparent; font-size: 20px; color: #A3261B; cursor: pointer; padding: 2px 8px; border-radius: 6px; }
 .out td { font-size: 14px; }

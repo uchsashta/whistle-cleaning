@@ -133,16 +133,18 @@ function renderParams() {
     field("Condition: very dirty", "params.condition.very_dirty", "number", 'step="0.05" min="0"'),
   ].join("");
 }
+// short service names for the tick boxes in the tasks table (shown as labels on phones)
+const FLAG_LABEL = { regular: "Regular", deep: "Deep", move: "Move, empty", move_furnished: "Move, furnished" };
 function renderAddons() {
   const ids = cfg.tasks.map((t) => t.id);
   $("#addon-table").innerHTML = `<tr><th>Key</th><th>Task</th><th>Times</th><th>English</th><th>Dutch</th><th></th></tr>` +
     cfg.addons.map((a, i) => `<tr>
-      <td><input data-path="addons.${i}.key" value="${esc(a.key)}" size="9"></td>
-      <td><select data-path="addons.${i}.taskId">${ids.map((id) => `<option${id === a.taskId ? " selected" : ""}>${id}</option>`).join("")}</select></td>
-      <td><select data-path="addons.${i}.per">${["kitchen", "bedroom", "bathroom", "job"].map((u) => `<option value="${u}"${u === a.per ? " selected" : ""}>${UNIT_LABEL[u]}</option>`).join("")}</select></td>
-      <td><input data-path="addons.${i}.en" value="${esc(a.en)}"></td>
-      <td><input data-path="addons.${i}.nl" value="${esc(a.nl)}"></td>
-      <td><button type="button" class="x" data-del-addon="${i}" aria-label="Remove">×</button></td></tr>`).join("");
+      <td data-l="Key" class="w-key"><input data-path="addons.${i}.key" value="${esc(a.key)}"></td>
+      <td data-l="Task"><select data-path="addons.${i}.taskId">${ids.map((id) => `<option${id === a.taskId ? " selected" : ""}>${id}</option>`).join("")}</select></td>
+      <td data-l="Times"><select data-path="addons.${i}.per">${["kitchen", "bedroom", "bathroom", "job"].map((u) => `<option value="${u}"${u === a.per ? " selected" : ""}>${UNIT_LABEL[u]}</option>`).join("")}</select></td>
+      <td data-l="English" class="w-txt"><textarea class="grow" rows="1" data-path="addons.${i}.en">${esc(a.en)}</textarea></td>
+      <td data-l="Dutch" class="w-txt"><textarea class="grow" rows="1" data-path="addons.${i}.nl">${esc(a.nl)}</textarea></td>
+      <td class="del"><button type="button" class="x" data-del-addon="${i}" aria-label="Remove">×</button></td></tr>`).join("");
 }
 function renderTasks() {
   const q = $("#task-filter").value.toLowerCase();
@@ -150,17 +152,24 @@ function renderTasks() {
     cfg.tasks.map((t, i) => {
       if (q && !`${t.id} ${t.area} ${t.en} ${t.nl}`.toLowerCase().includes(q)) return "";
       return `<tr>
-      <td><input data-path="tasks.${i}.id" value="${esc(t.id)}" size="4"></td>
-      <td><select data-path="tasks.${i}.area">${AREAS.map((a) => `<option${a === t.area ? " selected" : ""}>${a}</option>`).join("")}</select></td>
-      <td><input data-path="tasks.${i}.en" value="${esc(t.en)}"></td>
-      <td><input data-path="tasks.${i}.nl" value="${esc(t.nl)}"></td>
-      <td><input type="number" min="0" step="0.5" data-type="number" data-path="tasks.${i}.min" value="${t.min}" class="min"></td>
-      <td><select data-path="tasks.${i}.unit">${UNITS.map((u) => `<option value="${u}"${u === t.unit ? " selected" : ""}>${UNIT_LABEL[u]}</option>`).join("")}</select></td>
-      ${SERVICES.map((s) => `<td class="c"><input type="checkbox" data-flag="${i}.${s}"${t.in?.[s] ? " checked" : ""}></td>`).join("")}
-      <td><button type="button" class="x" data-del-task="${i}" aria-label="Remove">×</button></td></tr>`;
+      <td data-l="ID" class="w-id"><input data-path="tasks.${i}.id" value="${esc(t.id)}"></td>
+      <td data-l="Area"><select data-path="tasks.${i}.area">${AREAS.map((a) => `<option${a === t.area ? " selected" : ""}>${a}</option>`).join("")}</select></td>
+      <td data-l="Task (English)" class="w-txt"><textarea class="grow" rows="1" data-path="tasks.${i}.en">${esc(t.en)}</textarea></td>
+      <td data-l="Task (Dutch)" class="w-txt"><textarea class="grow" rows="1" data-path="tasks.${i}.nl">${esc(t.nl)}</textarea></td>
+      <td data-l="Minutes" class="w-min"><input type="number" min="0" step="0.5" data-type="number" data-path="tasks.${i}.min" value="${t.min}" class="min"></td>
+      <td data-l="Per"><select data-path="tasks.${i}.unit">${UNITS.map((u) => `<option value="${u}"${u === t.unit ? " selected" : ""}>${UNIT_LABEL[u]}</option>`).join("")}</select></td>
+      ${SERVICES.map((s) => `<td class="c" data-l="${FLAG_LABEL[s]}"><input type="checkbox" data-flag="${i}.${s}"${t.in?.[s] ? " checked" : ""} aria-label="${FLAG_LABEL[s]}"></td>`).join("")}
+      <td class="del"><button type="button" class="x" data-del-task="${i}" aria-label="Remove">×</button></td></tr>`;
     }).join("") + "</tbody>";
 }
 function renderCalc() { renderRates(); renderServices(); renderParams(); renderAddons(); renderTasks(); }
+// task and add-on names wrap onto more lines, so the whole name stays readable
+const grow = (el) => { el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; };
+const growAll = () => requestAnimationFrame(() => $$("textarea.grow").forEach((el) => el.offsetParent && grow(el)));
+new MutationObserver(growAll).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+addEventListener("resize", growAll);
+document.addEventListener("input", (e) => { if (e.target.matches?.("textarea.grow")) grow(e.target); });
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.("textarea.grow")) e.preventDefault(); }); // names are one line
 
 document.addEventListener("change", (e) => {
   const el = e.target;
